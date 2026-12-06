@@ -48,12 +48,12 @@ def find_wram(data):
     hits = []
     start = 0
     while True:
-        # 4 sub-tank bytes followed by the first weapon slot pair's padding byte ($1F87 = 00)
-        i = data.find(b"\x8e\x8e\x8e\x8e\x00", start)
+        # $1F99-$1F9C never change in this hack: upgrades FF, max HP 20, skip-intro 04, hearts FF
+        i = data.find(b"\xff\x20\x04\xff", start)
         if i < 0:
             break
         start = i + 1
-        base = i - 0x1F83
+        base = i - 0x1F99
         if base < 0 or base + 0x20000 > len(data):
             continue
         w = data[base:base + 0x20000]
@@ -61,7 +61,7 @@ def find_wram(data):
         if 1 <= stage <= 0x0C and 0x10 <= maxhp <= 0x20 and w[0x1F81] < 8:
             hits.append(base)
     if not hits:
-        sys.exit("No WRAM image found. Was the state taken during a stage of the patched game, with full sub-tanks?")
+        sys.exit("No WRAM image found. Was the state taken during a stage of the patched game, ?")
     if len(hits) > 1:
         print(f"note: {len(hits)} candidate WRAM images; using the first", file=sys.stderr)
     return hits[0]
