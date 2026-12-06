@@ -131,3 +131,11 @@ Slots 2 and 3 (first sent as Armadillo) are fortress 2 at x=129B and x=137C, jus
 - Vile's object (`$88:D364`) skips straight to its fight state when `$1F7D` is nonzero. `$83:E8F9` skips the scene setup when it is 01.
 - The user's save state 4, taken at the door after triggering the fight and dying, matches the corner start in RAM except for lives and `$1F25` (a fade value). That state's spawn record is byte-for-byte the original spawn 1.
 - The patch now sets `$1F7D` = 01 for fortress 1 (`FortressFlags7D`). In headless runs the scene no longer plays. Vile's appearance is waiting on the user's check in RetroArch.
+
+### Boss doors check the checkpoint number (confirmed in code and headless)
+- The boss door object (`$87:F7A4`) reads `$1F81` and compares it with its entry in `$86:E452` (indexed by the door's id at D+`$0B`).
+- Below the entry, the door runs the boss intro: it waits for free object slots, then pans using `$86:E41A`.
+- At or above the entry, it only sets the left scroll target (`$1E5E`). The right target stays stale, so the limits invert and the camera pan pushes X out.
+- So a custom spawn must sit at an index below that boss door's entry. Appending it past the original records doesn't work. Mammoth's door (id 06) has an entry of 5.
+- Fix: Penguin's door spawn replaces fortress 2 index 0, and the stage start moves to index 4. Mammoth's door spawn replaces fortress 3 index 4.
+- The scroll limits `$1E56`-`$1E5C` ease toward targets at `$1E5E`/`$1E60` (x) each frame (`$80:E1F5`, `$80:E235`).

@@ -144,11 +144,11 @@ RematchCheckpoint:                  ; 0 = stage start until a door spawn is made
     db $03                          ; 01 Launch Octopus: original spawn 3, his door (user save state 7 is a few pixels from it)
     db $01                          ; 02 Sting Chameleon: original spawn 1, his door (user save state 5 matches it)
     db $00                          ; 03 Armored Armadillo: fortress 3 start is right outside his door (user, RetroArch)
-    db $06                          ; 04 Flame Mammoth: custom spawn 6, his door (user save state 8)
+    db $04                          ; 04 Flame Mammoth: custom spawn in slot 4, his door (user save state 8)
     db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
     db $02                          ; 06 Spark Mandrill: original spawn 2, his door (user save state 6 matches it)
     db $05                          ; 07 Boomer Kuwanger: custom spawn 5, the corridor at his door
-    db $04                          ; 08 Chill Penguin: custom spawn 4, before his door (user save state 10)
+    db $00                          ; 08 Chill Penguin: custom spawn in slot 0, his door (user save state 0)
 
 ; Fortress 1 spawn list: the original five records ($86:AB1E-$AB92), then new ones.
 Stage09List:
@@ -160,20 +160,26 @@ Spawn09_Kuwanger:
 
 ; Fortress 2 spawn list: the original four records, then new ones.
 Stage0AList:
-    dw $ABAF-$A780,$ABCC-$A780,$ABE9-$A780,$AC06-$A780
-    dw (Spawn0A_Penguin&$FFFF)-$A780    ; 4
+; Index 0 is replaced for Chill Penguin: his door needs $1F81 below its $86:E452 entry, and the only
+; original checkpoint before him is 0. The stage start moves to index 4.
+    dw (Spawn0A_Penguin&$FFFF)-$A780,$ABCC-$A780,$ABE9-$A780,$AC06-$A780
+    dw $ABAF-$A780                      ; 4 (old index 0, stage start)
     dw (Spawn0A_Eagle&$FFFF)-$A780      ; 5
 ; From the user's RetroArch states (slot 0: Chill Penguin's door, slot 1: Storm Eagle's walkway).
-Spawn0A_Penguin:
-    ; slot 10: a room before his door (first try, slot 0 at his door, broke his fight with a camera pan)
-    db $01,$00,$01,$34,$05,$00,$06,$B4,$04,$00,$06,$5A,$02,$00,$06,$00,$00,$00,$05,$00,$06,$00,$06,$00,$00,$00,$03,$00,$08
+Spawn0A_Penguin:                    ; slot 0: at his door
+    db $01,$00,$01,$B4,$05,$00,$05,$00,$05,$00,$05,$80,$02,$80,$05,$C0,$04,$00,$05,$00,$05,$00,$05,$00,$00,$00,$03,$00,$08
 Spawn0A_Eagle:
     db $05,$00,$01,$39,$10,$00,$02,$B9,$0F,$00,$02,$DC,$07,$00,$04,$00,$0D,$00,$12,$00,$02,$00,$02,$00,$00,$00,$03,$00,$0C
 
 ; Fortress 3 spawn list: the original six records ($86:AC23-$ACB4), then new ones.
 Stage0BList:
-    dw $AC23-$A780,$AC40-$A780,$AC5D-$A780,$AC7A-$A780,$AC97-$A780,$ACB4-$A780
-    dw (Spawn0B_Mammoth&$FFFF)-$A780    ; 6
+; Index 4 is replaced: a boss door ($87:F7A4) plays the boss intro only while $1F81 is below its entry in
+; $86:E452 (5 for Mammoth's door). A spawn appended past the originals sets a higher $1F81, so the door
+; skips the intro and leaves the scroll limits inverted (the camera pan that pushes X out).
+    dw $AC23-$A780,$AC40-$A780,$AC5D-$A780,$AC7A-$A780
+    dw (Spawn0B_Mammoth&$FFFF)-$A780    ; 4 (was $AC97, which nothing here uses)
+    dw $ACB4-$A780
+    dw $AC97-$A780                      ; 6 (old index 4, kept so the count is unchanged)
 ; From the user's RetroArch state (slot 8: outside Flame Mammoth's door).
 Spawn0B_Mammoth:
     db $08,$00,$00,$B4,$0D,$00,$02,$00,$0D,$00,$02,$00,$0D,$00,$02,$00,$0A,$00,$0D,$00,$02,$00,$02,$00,$00,$00,$00,$0E,$08
