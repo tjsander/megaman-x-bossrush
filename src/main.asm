@@ -144,7 +144,7 @@ RematchCheckpoint:                  ; 0 = stage start until a door spawn is made
     db $00                          ; 03 Armored Armadillo: fortress 3 start is right outside his door (user, RetroArch)
     db $00                          ; 04 Flame Mammoth: fortress 3 start (door spawn pending)
     db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
-    db $00
+    db $02                          ; 06 Spark Mandrill: original spawn 2, his door (user save state 6 matches it)
     db $05                          ; 07 Boomer Kuwanger: custom spawn 5, the corridor at his door
     db $00                          ; 08 Chill Penguin: stage start. Spawn 4 (his door) breaks his fight: a camera
                                     ;   pan pushes X out of the stage (user, RetroArch)
