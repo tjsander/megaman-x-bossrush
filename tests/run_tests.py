@@ -25,7 +25,8 @@ def main():
     # corners: (cell) -> (fortress stage, spawn point)
     corners = {(0, 0): (0x09, 1), (3, 0): (0x0A, 3), (0, 3): (0x0B, 5), (3, 3): (0x0C, 0)}
     # A on a portrait: fortress rematch. (cell) -> (fortress stage, spawn point)
-    rematches = {(3, 2): (0x09, 5)}   # Boomer Kuwanger: custom spawn at his door
+    rematches = {(1, 0): (0x0B, 0), (2, 3): (0x0B, 0), (0, 1): (0x0B, 0), (3, 1): (0x0B, 0),  # 01-04
+                 (0, 2): (0x0A, 0), (1, 3): (0x0B, 0), (3, 2): (0x09, 5), (2, 0): (0x0A, 0)}  # 05-08
     cases = [(x, y, "b") for x, y in list(zip(xs, ys)) + list(corners)] + [(x, y, "a") for x, y in rematches]
     for x, y, btn in cases:
         if True:

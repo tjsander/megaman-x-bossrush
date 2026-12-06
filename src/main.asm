@@ -127,13 +127,18 @@ FortressFlags7D:
 ; A on a Maverick portrait: that boss's fortress rematch. Stage id and spawn point per Maverick 01-08
 ; (01 Launch Octopus, 02 Sting Chameleon, 03 Armored Armadillo, 04 Flame Mammoth, 05 Storm Eagle,
 ;  06 Spark Mandrill, 07 Boomer Kuwanger, 08 Chill Penguin). $FF = not mapped yet (A behaves like B).
-RematchStage:
-    db $FF,$FF,$FF,$FF,$FF,$FF
-    db $09                          ; 07 Boomer Kuwanger: fortress 1, after Vile, before Bospider (user)
-    db $FF
-RematchCheckpoint:
+RematchStage:                       ; locations from the user
+    db $0B                          ; 01 Launch Octopus    fortress 3
+    db $0B                          ; 02 Sting Chameleon   fortress 3
+    db $0B                          ; 03 Armored Armadillo fortress 3
+    db $0B                          ; 04 Flame Mammoth     fortress 3
+    db $0A                          ; 05 Storm Eagle       fortress 2
+    db $0B                          ; 06 Spark Mandrill    fortress 3
+    db $09                          ; 07 Boomer Kuwanger   fortress 1
+    db $0A                          ; 08 Chill Penguin     fortress 2
+RematchCheckpoint:                  ; 0 = stage start until a door spawn is made from a save state
     db $00,$00,$00,$00,$00,$00
-    db $05                          ; spawn 5 (custom): the corridor at his door
+    db $05                          ; 07: custom spawn 5, the corridor at his door
     db $00
 
 ; Fortress 1 spawn list: the original five records ($86:AB1E-$AB92), then new ones.
