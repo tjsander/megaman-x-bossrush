@@ -1,0 +1,79 @@
+# Mega Man X Boss Practice
+
+A patch for **Mega Man X (US, v1.1)** that lets you fight any boss on demand. You start with everything, pick a boss on stage select, and start at its door. After the fight, you go straight back to stage select.
+
+No ROM is included. Apply the patch to your own dump of the cartridge.
+
+## What it changes
+
+- **The title screen and Option Mode are unchanged.** **Start Game** skips the intro stage and goes straight to stage select.
+- **You always have the full loadout:** all 8 weapons, 4 full sub-tanks, 8 heart tanks, all 4 armor parts and the Hadouken. It's refilled every time you pick a stage.
+- **Each boss starts at its door.** If you die, you respawn at the door.
+- **After a boss, you go straight back to stage select.** There's no weapon-get screen and no password screen.
+- **Exit (ESCAPE.U in the pause menu) always works,** whether or not you've beaten the stage.
+
+## Controls on stage select
+
+| Pick | B or Y | A |
+|---|---|---|
+| A Maverick portrait | That Maverick, in his own stage | His rematch in Sigma's fortress |
+| Upper-left corner | Vile (fortress 1) | Bospider (fortress 1) |
+| Upper-right corner | Rangda Bangda (fortress 2) | same as B |
+| Lower-left corner | D-Rex (fortress 3) | same as B |
+| Lower-right corner | Velguarder, Sigma and Wolf Sigma, in sequence (fortress 4) | same as B |
+
+A Maverick's own weapon is removed when you pick his stage, because the game treats owning a boss's weapon as having beaten him. In the fortress you have all 8 weapons.
+
+**Where each rematch starts:**
+
+| Fortress stage | Maverick (start point) |
+|---|---|
+| 1 | Boomer Kuwanger (at his door) |
+| 2 | Chill Penguin, Storm Eagle (at their doors) |
+| 3 | Armored Armadillo (stage start, right outside his door), Sting Chameleon, Spark Mandrill, Launch Octopus, Flame Mammoth (at their doors) |
+
+Hadouken: at full health, press down, down-forward, forward, then fire.
+
+## Applying the patch
+
+You need a clean, headerless dump of the US v1.1 cartridge. SHA-1: `c65216760ba99178100a10d98457cf11496c2097`.
+
+1. Apply `mmx-bossrush.bps` with any BPS patcher, such as [Flips](https://github.com/Alcaro/Flips) or an online patcher.
+2. Or use RetroArch's soft-patching: put the `.bps` next to the ROM and give it the same name as the ROM, for example `Mega Man X (U) (V1.1) [!].bps`.
+
+The patch has been tested in Mesen 2 (headless) and RetroArch with the bsnes core. It hasn't been tested on real hardware yet.
+
+## Building from source
+
+Tools, expected in `tools/bin/` (gitignored):
+- **Asar 1.91** (`tools/bin/asar`): the assembler.
+- **Flips** (`tools/bin/flips`): makes the BPS patch.
+- **Mesen 2.1.1** (`tools/bin/mesen`, a wrapper that sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`, without which Mesen aborts on some Linux systems): used for testing.
+
+```
+python3 build.py [path/to/clean.smc]     # writes out/mmx-bossrush.sfc and out/mmx-bossrush.bps
+python3 tests/run_tests.py               # headless test suite, about 20 minutes
+```
+
+`build.py` checks the ROM's SHA-1 before patching. With no path given, it looks for `Mega Man X (U) (V1.1) [!].smc` in the project folder.
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `src/main.asm` | The whole patch: hooks, loadout, spawn tables and custom spawn points |
+| `build.py` | Checks the ROM, assembles, fixes the checksum, writes the ROM and the BPS |
+| `tests/run_tests.py` | Test suite: every stage-select pick, return to stage select, Exit, the stage-select screen and Hadouken |
+| `tests/*.lua` | Mesen scripts used by the suite, plus older probes. All of them only print, and none need file access |
+| `scripts/state2spawn.py` | Turns a RetroArch save state, taken where X should start, into a spawn record |
+| `scripts/dis65816.py` | A small 65816 disassembler for reading the ROM |
+| `notes/ram-map.md` | Memory addresses and game routines found while making the patch |
+| `notes/practice-rom.md` | Notes on Myriachan's practice ROM (Japanese version), used as a reference |
+
+## Adding a start point
+
+1. In RetroArch, play to where X should start, standing on the ground, and save a state.
+2. Run `python3 scripts/state2spawn.py <state file>`. It prints a 29-byte spawn record.
+3. Add the record to that stage's spawn list in `src/main.asm`.
+
+The record must take the index of one of the game's own checkpoints *before* that boss. Don't append it after the game's own records. A boss door plays its intro only while the checkpoint number is below a per-door limit (table `$86:E452`). Above it, the camera locks up wrong and pans X off the screen. See `notes/ram-map.md`.

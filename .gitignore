@@ -3,6 +3,6 @@
 *.sfc
 *.srm
 *.mss
-# third-party tools (rebuild with tools/README.md)
+# third-party tools (see "Building from source" in README.md)
 tools/
 out/
