@@ -124,7 +124,7 @@ CheckpointCount:
 FortressSubStage:
     db $00,$01,$02,$03
 FortressFlags7D:
-    db $00,$03,$03,$03
+    db $01,$03,$03,$03         ; fortress 1: 01 = Vile intro scene already seen (set by $83:E933), so his fight starts at once
 
 ; A on a Maverick portrait: that boss's fortress rematch. Stage id and spawn point per Maverick 01-08
 ; (01 Launch Octopus, 02 Sting Chameleon, 03 Armored Armadillo, 04 Flame Mammoth, 05 Storm Eagle,
