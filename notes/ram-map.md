@@ -115,3 +115,13 @@ and prints a 29-byte record. Record y must be the camera top ($00B6), not X's st
 drops to the floor, and a beam that starts inside a platform falls through it (X died in a pit on the first try).
 New records go in free space; the stage's list is moved there with the record appended and $86:A780+2*stage repointed.
 Fortress 1 spawn 5 = Boomer Kuwanger's door (verified headless: X walks in, Kuwanger fight starts).
+
+## Fortress 2 custom spawns
+4 = Chill Penguin's first door (slot 0), 5 = Storm Eagle's sky walkway (slot 1). Eagle verified headless (fight starts).
+Penguin headless: X walks through both doors, the boss bar appears, X is frozen and Penguin never shows (X takes
+1 damage from something unseen). Not fixed by: byte 28 = 0C, byte 2 = 00 (changes the room palette), byte 0 = 00.
+Original spawn 1 (x=0780, ev 03) is inside Penguin's arena with open scroll limits: the post-Penguin respawn.
+The original game has no spawn between the stage start and Penguin. Waiting on a real-play test (headless also
+missed the Vile fight that works for the user).
+$81:80E3 (record byte 27) writes start-up values to RAM; it doesn't load graphics.
+User's "Armadillo" states (slots 2, 3) decode as fortress 2 at x=129B and x=137C (next to Rangda's spawn 3).

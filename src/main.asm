@@ -77,6 +77,8 @@ org $80C93C
 ; offsets. A stage that gets new spawns has its list moved to free space with the new records appended.
 org $86A792                         ; $86:A780 + 2 * stage $09
     dw (Stage09List&$FFFF)-$A780
+org $86A794                         ; $86:A780 + 2 * stage $0A
+    dw (Stage0AList&$FFFF)-$A780
 
 ;------------------------------------------------------------------------------
 org !FREE
@@ -116,7 +118,7 @@ CheckpointTableEnd:
 
 ; Number of spawn points per stage (from the table at $86:A780); picks are clamped to this.
 CheckpointCount:
-    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$06,$04,$06,$01   ; 09: +1 custom (Kuwanger door)
+    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$06,$06,$06,$01   ; 09: +1 custom, 0A: +2 custom
 
 ; Fortress progress bytes per fortress stage 09-0C ($1F7B sub-stage, $1F7D), as in the practice ROM's snapshots.
 FortressSubStage:
@@ -137,9 +139,11 @@ RematchStage:                       ; locations from the user
     db $09                          ; 07 Boomer Kuwanger   fortress 1
     db $0A                          ; 08 Chill Penguin     fortress 2
 RematchCheckpoint:                  ; 0 = stage start until a door spawn is made from a save state
-    db $00,$00,$00,$00,$00,$00
-    db $05                          ; 07: custom spawn 5, the corridor at his door
+    db $00,$00,$00,$00
+    db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
     db $00
+    db $05                          ; 07 Boomer Kuwanger: custom spawn 5, the corridor at his door
+    db $04                          ; 08 Chill Penguin: custom spawn 4, at his door
 
 ; Fortress 1 spawn list: the original five records ($86:AB1E-$AB92), then new ones.
 Stage09List:
@@ -148,6 +152,17 @@ Stage09List:
 ; Built by scripts/state2spawn.py from a RetroArch state the user saved at Boomer Kuwanger's door.
 Spawn09_Kuwanger:
     db $06,$00,$03,$98,$0F,$00,$01,$00,$0F,$00,$01,$80,$07,$00,$05,$00,$0F,$00,$0F,$00,$01,$00,$01,$00,$00,$80,$04,$00,$08
+
+; Fortress 2 spawn list: the original four records, then new ones.
+Stage0AList:
+    dw $ABAF-$A780,$ABCC-$A780,$ABE9-$A780,$AC06-$A780
+    dw (Spawn0A_Penguin&$FFFF)-$A780    ; 4
+    dw (Spawn0A_Eagle&$FFFF)-$A780      ; 5
+; From the user's RetroArch states (slot 0: Chill Penguin's door, slot 1: Storm Eagle's walkway).
+Spawn0A_Penguin:
+    db $01,$00,$01,$B4,$05,$00,$05,$00,$05,$00,$05,$80,$02,$80,$05,$C0,$04,$00,$05,$00,$05,$00,$05,$00,$00,$00,$03,$00,$08
+Spawn0A_Eagle:
+    db $05,$00,$01,$39,$10,$00,$02,$B9,$0F,$00,$02,$DC,$07,$00,$04,$00,$0D,$00,$12,$00,$02,$00,$02,$00,$00,$00,$03,$00,$0C
 
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
     LDX.b #LoadoutTableEnd-LoadoutTable-1
