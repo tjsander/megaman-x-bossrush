@@ -102,10 +102,10 @@ LoadoutTableEnd:
 CheckpointTable:
     db $00                          ; 00 intro
     db $02,$02,$02,$02,$02,$02,$02,$02 ; 01-08 Mavericks: third spawn point (boss corridor)
-    db $01                          ; 09 fortress 1: spawn 1 = Vile/Zero scene (Vile fight is further on; TODO)
-    db $03                          ; 0A fortress 2: spawn 3 = corridor before Rangda Bangda (verified on screen)
-    db $05                          ; 0B fortress 3: spawn 5 = corridor before D-Rex (verified on screen)
-    db $00                          ; 0C fortress 4: only spawn = bottom of the opening shaft (TODO: new spawns)
+    db $01                          ; 09 fortress 1: spawn 1 = Vile fight (confirmed by user in RetroArch)
+    db $03                          ; 0A fortress 2: spawn 3 = corridor before Rangda Bangda (confirmed by user)
+    db $05                          ; 0B fortress 3: spawn 5 = corridor before D-Rex (confirmed by user)
+    db $00                          ; 0C fortress 4: only spawn = the chasm leading to the final bosses (confirmed by user)
 CheckpointTableEnd:
 
 ; Number of spawn points per stage (from the table at $86:A780); picks are clamped to this.
