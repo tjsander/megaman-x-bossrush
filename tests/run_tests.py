@@ -52,6 +52,9 @@ def main():
         res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(tmp)],
                              capture_output=True, text=True, timeout=300).stdout
         out += "\n".join(l for l in res.splitlines() if l.startswith("EXIT")) + "\n"
+    res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(ROOT / "tests/test_hadouken.lua")],
+                         capture_output=True, text=True, timeout=300).stdout
+    out += "\n".join(l for l in res.splitlines() if l.startswith("HADOUKEN")) + "\n"
     fails, seen = [], {}
     for line in out.splitlines():
         if line.startswith("POST"):
@@ -61,6 +64,10 @@ def main():
         if line.startswith("EXIT"):
             print("pause-menu " + line)
             if not line.endswith(" select"):
+                fails.append(line)
+        if line.startswith("HADOUKEN"):
+            print(line)
+            if " fired " not in line:
                 fails.append(line)
         if line.startswith("SCREEN"):
             print("stage select " + line)

@@ -100,7 +100,10 @@ LoadoutTable:
     db $00                          ; 1F7B fortress sub-stage
     db $C0                          ; 1F7C bit $40: fortress-opening cinematic seen (else beating the last
                                     ;   unbeaten boss plays it, $80:9C07); bit $80: Zero's fortress intro seen
-    db $00,$00,$00                  ; 1F7D-1F7F
+    db $00                          ; 1F7D fortress progress
+    db $80                          ; 1F7E bit $80: Hadouken owned (set by the capsule at $87:D0DB; X checks it
+                                    ;   at $81:A0FC, and it only fires at full HP). Low bits: capsule visit count
+    db $00                          ; 1F7F
     db $02                          ; 1F80 lives
     db $00                          ; 1F81 checkpoint (set at stage start)
     db $01                          ; 1F82
