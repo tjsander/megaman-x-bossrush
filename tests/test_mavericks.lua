@@ -18,7 +18,7 @@ enteredStage = 0
 emu.addEventCallback(function()
   local inp = {}
   if phase == "boot" and frame % 90 < 8 and frame > 200 then inp.start = true end
-  if press == "b" then inp.b = true end
+  if press == "b" then inp[CONFIRM_BTN] = true end
   if phase == "exit" and frame % 60 < 6 then inp.start = true end  -- dismiss the password screen
   emu.setInput(inp, 0)
 end, emu.eventType.inputPolled)

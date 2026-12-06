@@ -24,9 +24,17 @@ def main():
     ys = [d[((0x869B82 >> 16) & 0x7F) * 0x8000 + (0x9B82 & 0x7FFF) + i] for i in range(8)]
     # corners: (cell) -> (fortress stage, spawn point)
     corners = {(0, 0): (0x09, 1), (3, 0): (0x0A, 3), (0, 3): (0x0B, 5), (3, 3): (0x0C, 0)}
-    for x, y in list(zip(xs, ys)) + list(corners):
+    # A on a portrait: fortress rematch. (cell) -> (fortress stage, spawn point)
+    rematches = {(3, 2): (0x09, 2)}   # Boomer Kuwanger
+    cases = [(x, y, "b") for x, y in list(zip(xs, ys)) + list(corners)] + [(x, y, "a") for x, y in rematches]
+    for x, y, btn in cases:
         if True:
-            tmp.write_text(template.replace("CELL_X", str(x)).replace("CELL_Y", str(y)))
+            tmp.write_text(template.replace("CELL_X", str(x)).replace("CELL_Y", str(y)).replace("CONFIRM_BTN", f'"{btn}"'))
+            if btn == "a":
+                res0 = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(tmp)],
+                                      capture_output=True, text=True, timeout=300).stdout
+                out += "\n".join("REMATCH" + l[4:] for l in res0.splitlines() if l.startswith("CELL")) + "\n"
+                continue
             res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(tmp)],
                                  capture_output=True, text=True, timeout=300).stdout
             # keep one SELECT line overall
@@ -67,6 +75,14 @@ def main():
                 fails.append(f"stage select loadout wrong: {line}")
             if any(b[0x08 + 2 * i] != 0xDC for i in range(8)):
                 fails.append(f"stage select weapons wrong: {line}")
+        mr = re.match(r"REMATCH (\d),(\d) stage=(\w\w) cp=(\w\w) x=(\w{4})", line)
+        if mr:
+            cell, stage, cp = (int(mr[1]), int(mr[2])), int(mr[3], 16), int(mr[4], 16)
+            ok = (stage, cp) == rematches[cell]
+            print(f"rematch (A) {cell}: stage={stage:02X} cp={cp} {'ok' if ok else 'FAIL'}")
+            if not ok:
+                fails.append(line)
+            continue
         m = re.match(r"CELL (\d),(\d) stage=(\w\w) cp=(\w\w) x=(\w{4}) (.*)", line)
         if m:
             stage, cp, x = int(m[3], 16), int(m[4], 16), int(m[5], 16)

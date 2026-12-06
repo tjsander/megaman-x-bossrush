@@ -118,12 +118,18 @@ FortressSubStage:
 FortressFlags7D:
     db $00,$03,$03,$03
 
-; A on a Maverick portrait: that boss's fortress rematch. Stage id and spawn point per Maverick 01-08.
-; $FF = not mapped yet (behaves like B). TODO: scout where each rematch is.
+; A on a Maverick portrait: that boss's fortress rematch. Stage id and spawn point per Maverick 01-08
+; (01 Launch Octopus, 02 Sting Chameleon, 03 Armored Armadillo, 04 Flame Mammoth, 05 Storm Eagle,
+;  06 Spark Mandrill, 07 Boomer Kuwanger, 08 Chill Penguin). $FF = not mapped yet (A behaves like B).
 RematchStage:
-    db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+    db $FF,$FF,$FF,$FF,$FF,$FF
+    db $09                          ; 07 Boomer Kuwanger: fortress 1, after Vile, before Bospider (user)
+    db $FF
 RematchCheckpoint:
-    db $00,$00,$00,$00,$00,$00,$00,$00
+    db $00,$00,$00,$00,$00,$00
+    db $02                          ; spawn 2: past the Vile scene, before the climb. Spawn 3 (hold L) is a
+                                    ;   locked desert screen that may be his arena (untested in real play)
+    db $00
 
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
     LDX.b #LoadoutTableEnd-LoadoutTable-1

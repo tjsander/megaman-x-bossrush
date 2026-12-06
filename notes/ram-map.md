@@ -101,3 +101,10 @@ Pause-menu cursor = D+$0A with D = $1EC8: left column 0-4, right column 5-9, Esc
 Spawn 2 leads to a ladder climb; spawn 3 is a single locked desert screen (X can't leave it, nothing appears in 5000 frames).
 
 User confirmed in RetroArch (bsnes): all four corners start where wanted (Vile, Rangda Bangda, D-Rex, final-boss chasm).
+
+## Rematches (A on a portrait)
+Stage ids = weapon slot order: 01 Launch Octopus, 02 Sting Chameleon, 03 Armored Armadillo, 04 Flame Mammoth,
+05 Storm Eagle, 06 Spark Mandrill, 07 Boomer Kuwanger, 08 Chill Penguin (pause menu skips the entered stage's slot).
+Tables RematchStage / RematchCheckpoint in src/main.asm. Mapped: 07 Kuwanger -> fortress 1 spawn 2 (L held: spawn 3).
+Fortress 1 spawn 3 (desert screen): nothing appears even with no input for 1500 frames.
+$84:AADD only stops a Maverick reappearing in his own stage (stages < 09); it doesn't affect the fortress.
