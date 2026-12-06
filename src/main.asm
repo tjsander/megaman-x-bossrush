@@ -139,7 +139,8 @@ RematchStage:                       ; locations from the user
     db $09                          ; 07 Boomer Kuwanger   fortress 1
     db $0A                          ; 08 Chill Penguin     fortress 2
 RematchCheckpoint:                  ; 0 = stage start until a door spawn is made from a save state
-    db $00,$00                      ; 01 Octopus, 02 Chameleon: fortress 3 start (door spawns pending)
+    db $00                          ; 01 Launch Octopus: fortress 3 start (door spawn pending)
+    db $01                          ; 02 Sting Chameleon: original spawn 1, his door (user save state 5 matches it)
     db $00                          ; 03 Armored Armadillo: fortress 3 start is right outside his door (user, RetroArch)
     db $00                          ; 04 Flame Mammoth: fortress 3 start (door spawn pending)
     db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
