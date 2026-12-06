@@ -32,7 +32,10 @@ org !FREE
 ; Full loadout written to $7E:1F7B-$7E:1F9F ($1F7A, the stage byte, is left alone).
 ; Layout: notes/ram-map.md. Values follow the practice ROM's "everything" snapshot.
 LoadoutTable:
-    db $00,$00,$00,$00,$00          ; 1F7B-1F7F fortress progress/flags: fresh
+    db $00                          ; 1F7B fortress sub-stage
+    db $40                          ; 1F7C bit $40: fortress intro already seen. Without it, beating the
+                                    ;   last unbeaten boss plays the fortress cinematic ($80:9C07)
+    db $00,$00,$00                  ; 1F7D-1F7F
     db $02                          ; 1F80 lives
     db $00                          ; 1F81 checkpoint (set at stage start)
     db $01                          ; 1F82

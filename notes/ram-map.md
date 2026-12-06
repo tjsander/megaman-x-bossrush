@@ -67,3 +67,9 @@ Spawn record: bytes 3-4 x, 5-6 y, 7-8 camera x (others not decoded yet).
 
 Open: is cp2 really the boss corridor? Needs a visual check. What sets $1F7F (forces checkpoint 3 at $80:9965)?
 What does the $80:95B6 check do (sends D3 to $16)?
+
+## Stage exit (verified live)
+Boss defeat: $84:AA10 sets the weapon bit, $84:AA32 INC $1F23. The stage handler ($80:9AE5) goes to $D3=08, then
+$D3=0A once $1F23 bit 7 is set, shows the password screen, and at $80:9BF3 checks whether all 8 bosses are beaten.
+If they are, and $1F7C bit $40 is clear, it sets stage $09, TSB $1F7C #$40 and plays the fortress cinematic ($80:9C07).
+The loadout sets $1F7C = $40 so it always returns to stage select. $1F23 = $80 simulates "boss beaten" in tests.

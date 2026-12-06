@@ -33,7 +33,11 @@ def main():
             out += res + "\n"
     fails, seen = [], {}
     for line in out.splitlines():
-        if line.startswith(("SELECT", "FAIL", "DONE")) or "no-stage" in line:
+        if line.startswith("POST"):
+            print(line)
+            if " select " not in line:
+                fails.append(line)
+        if line.startswith(("SELECT", "FAIL")) or "no-stage" in line:
             print(line)
         if line.startswith("FAIL"):
             fails.append(line)
