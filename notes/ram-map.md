@@ -124,7 +124,7 @@ Original spawn 1 (x=0780, ev 03) is inside Penguin's arena with open scroll limi
 The original game has no spawn between the stage start and Penguin. Waiting on a real-play test (headless also
 missed the Vile fight that works for the user).
 $81:80E3 (record byte 27) writes start-up values to RAM; it doesn't load graphics.
-User's "Armadillo" states (slots 2, 3) decode as fortress 2 at x=129B and x=137C (next to Rangda's spawn 3).
+Slots 2 and 3 (first sent as Armadillo) are fortress 2 at x=129B and x=137C, just before Rangda Bangda. The user confirmed this; they are not Armadillo. Not needed: the upper-right corner already starts there.
 
 ### Fortress 1: Vile intro flag (confirmed in code)
 - `$1F7D` = 01 in fortress 1 means the Vile/Zero intro scene has played. `$83:E933` sets it, together with `$1F81` = 1, once the scene ends.
