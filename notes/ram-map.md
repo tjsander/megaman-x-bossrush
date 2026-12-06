@@ -31,3 +31,39 @@ Same layout as JP v1.0: every byte in the block is referenced nearly the same nu
 ## Loadout plan
 Write the "everything" snapshot (practice ROM snapshot $15), then write $00 to the slot of the stage being entered,
 so that stage's boss still spawns.
+
+## Game state machine
+| Address | Meaning | Status |
+|---|---|---|
+| $D1 | top mode: 00 title/attract, 02 game | verified (live) |
+| $D2 | game sub-mode (table $80:9544): 00 new game / stage select, 02 stage load+play, 04 ... | verified (live) |
+| $D3, $D4 | sub-steps of $D2 | verified (live) |
+| $1E48-$1E5F | stage-select work area (D = $1E48): $1E49 state (00 init, 02 fade-in, 04 input, 06 picked), $1E4C/$1E4F cursor x/y | verified (live) |
+| $1F81 | current checkpoint index | verified (code + live) |
+| $1F9B | 0 = new game goes to intro stage; nonzero = goes to stage select | verified (live) |
+| $0BAD | X's x-position (word) | verified (live) |
+| $1F7A | also used as boot/title state (10, 23, 24) before a game starts | verified (live) |
+
+Stage select confirms with B or Y (the joypad high byte at $00AC, bits $80/$40).
+
+## Hook sites (US v1.1)
+| Hook | Address | Original bytes | Plan |
+|---|---|---|---|
+| Start Game | $80:951C, inside new-game init $80:94E7 | A9 40 8D 98 1F (LDA #$40 / STA $1F98) | JSL loadout: full progress block + $1F9B = 04. Then the branch at $80:9562 goes to stage select instead of the intro (verified live by poking $1F9B) |
+| Stage picked | $80:C043 | 8D 7A 1F E6 01 E6 01 (STA $1F7A / INC $01 / INC $01) | JSL: store stage, refill loadout, zero the entered stage's weapon slot, advance $1E49 by 2 |
+| Stage start checkpoint | $80:995D | 9C 81 1F AD 7F 1F (STZ $1F81 / LDA $1F7F) | JSL: $1F81 = last checkpoint for $1F7A, then LDA $1F7F (verified live: X spawns at the cp2 record) |
+
+Stage-select cell -> stage id: code at $80:C023-$80:C041 (each cell loads a constant 01-08, then STA $1F7A).
+
+## Checkpoints (table $86:A780: relative word pointers per stage -> 29-byte spawn records)
+| Stage | Count | Last-record x, y |
+|---|---|---|
+| 01-08 Mavericks | 3 each (start, mid, near end) | st01 cp2 x=$1C80 y=$0200; st02 cp2 x=$1E80 y=$0100 |
+| 09 fortress 1 | 5 | |
+| 0A fortress 2 | 4 | |
+| 0B fortress 3 | 6 | |
+| 0C fortress 4 | 1 | the final stage has only its start point: Velguarder/Sigma/Wolf Sigma need custom records |
+Spawn record: bytes 3-4 x, 5-6 y, 7-8 camera x (others not decoded yet).
+
+Open: is cp2 really the boss corridor? Needs a visual check. What sets $1F7F (forces checkpoint 3 at $80:9965)?
+What does the $80:95B6 check do (sends D3 to $16)?
