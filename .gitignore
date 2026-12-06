@@ -1,0 +1,8 @@
+# ROMs are never committed or distributed
+*.smc
+*.sfc
+*.srm
+*.mss
+# third-party tools (rebuild with tools/README.md)
+tools/
+out/
