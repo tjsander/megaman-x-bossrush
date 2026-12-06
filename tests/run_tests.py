@@ -36,11 +36,21 @@ def main():
     res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(ROOT / "tests/check_select_screen.lua")],
                          capture_output=True, text=True, timeout=300).stdout
     out += "\n".join(l for l in res.splitlines() if l.startswith("SCREEN")) + "\n"
+    exit_tmpl = (ROOT / "tests/test_exit.lua").read_text()
+    for cx, cy in [(1, 0), (3, 3)]:   # an unbeaten Maverick stage and the final stage
+        tmp.write_text(exit_tmpl.replace("CELL_X", str(cx)).replace("CELL_Y", str(cy)))
+        res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(tmp)],
+                             capture_output=True, text=True, timeout=300).stdout
+        out += "\n".join(l for l in res.splitlines() if l.startswith("EXIT")) + "\n"
     fails, seen = [], {}
     for line in out.splitlines():
         if line.startswith("POST"):
             print(line)
             if " select " not in line:
+                fails.append(line)
+        if line.startswith("EXIT"):
+            print("pause-menu " + line)
+            if not line.endswith(" select"):
                 fails.append(line)
         if line.startswith("SCREEN"):
             print("stage select " + line)

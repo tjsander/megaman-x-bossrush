@@ -66,6 +66,13 @@ CornerLR:                           ; fortress 4: final battle
 assert pc() <= $80FFA4
 
 ;------------------------------------------------------------------------------
+; Hook 6: Exit in the pause menu is always allowed. $80:C93C (called from $80:C706, which only tests
+; for zero) originally allowed Exit only on stages 01-08 whose boss is beaten, else buzzed and returned 0.
+org $80C93C
+    LDA #$40
+    RTS
+
+;------------------------------------------------------------------------------
 org !FREE
 
 ; Full loadout written to $7E:1F7B-$7E:1F9F ($1F7A, the stage byte, is left alone).

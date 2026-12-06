@@ -91,3 +91,11 @@ Free space: $80:FBCD-$80:FFA3 (all $FF). $7E:FF90 = spawn point chosen on stage 
 | 0B | 0-4 pipe sections, 5 corridor -> D-Rex | |
 | 0C | 0 bottom of a tall wall-jump shaft (camera opens as X climbs) | Velguarder/Sigma need new spawn records |
 Fortress boss defeat with $1F7C bit $40 set returns to stage select (simulated, ~270 frames).
+
+## Pause menu Exit (patched)
+$80:C93C decides whether Exit is allowed (caller $80:C706 tests for zero). Original: only stages 01-08 with the boss
+beaten. Patched to LDA #$40 / RTS, so it's always allowed; Exit from any stage returns to stage select (tests/test_exit.lua).
+Pause-menu cursor = D+$0A with D = $1EC8: left column 0-4, right column 5-9, Escape = 9.
+
+## Fortress 1 order (from the user): Vile -> Boomer Kuwanger rematch -> Bospider.
+Spawn 2 leads to a ladder climb; spawn 3 is a single locked desert screen (X can't leave it, nothing appears in 5000 frames).
