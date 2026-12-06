@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Run the headless Mesen tests against out/mmx-bossrush.sfc and check the results."""
+import os, pathlib, re, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROM = ROOT / "out/mmx-bossrush.sfc"
+
+def rd(d, a, n=2):
+    o = ((a >> 16) & 0x7F) * 0x8000 + (a & 0x7FFF)
+    return int.from_bytes(d[o:o + n], "little")
+
+def expected_spawn_x(d, stage, cp):
+    base = 0x86A780
+    rec = rd(d, base + rd(d, base + 2 * stage) + 2 * cp)
+    return rd(d, base + rec + 3)
+
+def main():
+    d = ROM.read_bytes()
+    template = (ROOT / "tests/test_mavericks.lua").read_text()
+    tmp = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / "mmx_test_cell.lua"
+    out = ""
+    # stage -> cursor cell, from the game's own tables at $86:9B79 (x) and $86:9B82 (y)
+    xs = [d[((0x869B79 >> 16) & 0x7F) * 0x8000 + (0x9B79 & 0x7FFF) + i] for i in range(8)]
+    ys = [d[((0x869B82 >> 16) & 0x7F) * 0x8000 + (0x9B82 & 0x7FFF) + i] for i in range(8)]
+    for x, y in zip(xs, ys):
+        if True:
+            tmp.write_text(template.replace("CELL_X", str(x)).replace("CELL_Y", str(y)))
+            res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(tmp)],
+                                 capture_output=True, text=True, timeout=300).stdout
+            # keep one SELECT line overall
+            if "SELECT" in out:
+                res = "\n".join(l for l in res.splitlines() if not l.startswith("SELECT"))
+            out += res + "\n"
+    fails, seen = [], {}
+    for line in out.splitlines():
+        if line.startswith(("SELECT", "FAIL", "DONE")) or "no-stage" in line:
+            print(line)
+        if line.startswith("FAIL"):
+            fails.append(line)
+        if line.startswith("SELECT"):
+            b = [int(x, 16) for x in line.split()[1:]]  # $1F80-$1F9C
+            if b[0x19] != 0xFF or b[0x1A] != 0x20 or b[0x1C] != 0xFF:
+                fails.append(f"stage select loadout wrong: {line}")
+            if any(b[0x08 + 2 * i] != 0xDC for i in range(8)):
+                fails.append(f"stage select weapons wrong: {line}")
+        m = re.match(r"CELL (\d),(\d) stage=(\w\w) cp=(\w\w) x=(\w{4}) (.*)", line)
+        if m:
+            stage, cp, x = int(m[3], 16), int(m[4], 16), int(m[5], 16)
+            b = [int(v, 16) for v in m[6].split()]
+            if not 1 <= stage <= 8 or stage in seen:
+                continue
+            seen[stage] = True
+            want_x = expected_spawn_x(d, stage, 2)
+            slot = b[0x08 + 2 * (stage - 1)]
+            others = [b[0x08 + 2 * i] for i in range(8) if i != stage - 1]
+            ok = cp == 2 and abs(x - want_x) < 0x40 and slot & 0x40 == 0 and all(o == 0xDC for o in others) \
+                 and b[0x03:0x07] == [0x8E] * 4 and b[0x1A] == 0x20
+            print(f"stage {stage:02X}: cp={cp} x={x:04X} (spawn {want_x:04X}) own-weapon={slot:02X} {'ok' if ok else 'FAIL'}")
+            if not ok:
+                fails.append(line)
+    missing = [s for s in range(1, 9) if s not in seen]
+    if missing:
+        fails.append(f"stages never reached: {missing}")
+    print("PASS" if not fails else f"FAIL ({len(fails)})")
+    for f in fails:
+        print("  ", f)
+    sys.exit(1 if fails else 0)
+
+if __name__ == "__main__":
+    main()
