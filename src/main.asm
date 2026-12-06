@@ -79,6 +79,8 @@ org $86A792                         ; $86:A780 + 2 * stage $09
     dw (Stage09List&$FFFF)-$A780
 org $86A794                         ; $86:A780 + 2 * stage $0A
     dw (Stage0AList&$FFFF)-$A780
+org $86A796                         ; $86:A780 + 2 * stage $0B
+    dw (Stage0BList&$FFFF)-$A780
 
 ;------------------------------------------------------------------------------
 org !FREE
@@ -118,7 +120,7 @@ CheckpointTableEnd:
 
 ; Number of spawn points per stage (from the table at $86:A780); picks are clamped to this.
 CheckpointCount:
-    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$06,$06,$06,$01   ; 09: +1 custom, 0A: +2 custom
+    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$06,$06,$07,$01   ; 09: +1 custom, 0A: +2 custom, 0B: +1 custom
 
 ; Fortress progress bytes per fortress stage 09-0C ($1F7B sub-stage, $1F7D), as in the practice ROM's snapshots.
 FortressSubStage:
@@ -142,7 +144,7 @@ RematchCheckpoint:                  ; 0 = stage start until a door spawn is made
     db $03                          ; 01 Launch Octopus: original spawn 3, his door (user save state 7 is a few pixels from it)
     db $01                          ; 02 Sting Chameleon: original spawn 1, his door (user save state 5 matches it)
     db $00                          ; 03 Armored Armadillo: fortress 3 start is right outside his door (user, RetroArch)
-    db $00                          ; 04 Flame Mammoth: fortress 3 start (door spawn pending)
+    db $06                          ; 04 Flame Mammoth: custom spawn 6, his door (user save state 8)
     db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
     db $02                          ; 06 Spark Mandrill: original spawn 2, his door (user save state 6 matches it)
     db $05                          ; 07 Boomer Kuwanger: custom spawn 5, the corridor at his door
@@ -167,6 +169,14 @@ Spawn0A_Penguin:
     db $01,$00,$01,$B4,$05,$00,$05,$00,$05,$00,$05,$80,$02,$80,$05,$C0,$04,$00,$05,$00,$05,$00,$05,$00,$00,$00,$03,$00,$08
 Spawn0A_Eagle:
     db $05,$00,$01,$39,$10,$00,$02,$B9,$0F,$00,$02,$DC,$07,$00,$04,$00,$0D,$00,$12,$00,$02,$00,$02,$00,$00,$00,$03,$00,$0C
+
+; Fortress 3 spawn list: the original six records ($86:AC23-$ACB4), then new ones.
+Stage0BList:
+    dw $AC23-$A780,$AC40-$A780,$AC5D-$A780,$AC7A-$A780,$AC97-$A780,$ACB4-$A780
+    dw (Spawn0B_Mammoth&$FFFF)-$A780    ; 6
+; From the user's RetroArch state (slot 8: outside Flame Mammoth's door).
+Spawn0B_Mammoth:
+    db $08,$00,$00,$B4,$0D,$00,$02,$00,$0D,$00,$02,$00,$0D,$00,$02,$00,$0A,$00,$0D,$00,$02,$00,$02,$00,$00,$00,$00,$0E,$08
 
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
     LDX.b #LoadoutTableEnd-LoadoutTable-1
