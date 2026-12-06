@@ -32,8 +32,10 @@ org $80995D
 ; Original: $80:BE39  AD AC 00 29 40 D0 07 AD AC 00 29 80 F0 03  (B or Y newly pressed -> JSR $BFD2)
 org $80BE39
     JSL ConfirmPressed
-    BEQ $BE4A
+    BEQ ConfirmSkip                 ; must be a label: Asar reads "BEQ $BE4A" as a raw offset byte
     NOP #8
+org $80BE4A
+ConfirmSkip:
 
 ;------------------------------------------------------------------------------
 ; Hook 5: corner squares. The confirm dispatch table at $80:BFDE has one entry per cursor cell

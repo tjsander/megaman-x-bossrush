@@ -33,12 +33,20 @@ def main():
             if "SELECT" in out:
                 res = "\n".join(l for l in res.splitlines() if not l.startswith("SELECT"))
             out += res + "\n"
+    res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(ROOT / "tests/check_select_screen.lua")],
+                         capture_output=True, text=True, timeout=300).stdout
+    out += "\n".join(l for l in res.splitlines() if l.startswith("SCREEN")) + "\n"
     fails, seen = [], {}
     for line in out.splitlines():
         if line.startswith("POST"):
             print(line)
             if " select " not in line:
                 fails.append(line)
+        if line.startswith("SCREEN"):
+            print("stage select " + line)
+            m2 = re.match(r"SCREEN white=(\d+) of (\d+)", line)
+            if not m2 or int(m2[1]) * 4 > int(m2[2]):
+                fails.append("stage select screen not drawn: " + line)
         if line.startswith(("SELECT", "FAIL")) or "no-stage" in line:
             print(line)
         if line.startswith("FAIL"):
