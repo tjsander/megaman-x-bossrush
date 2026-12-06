@@ -108,3 +108,10 @@ Stage ids = weapon slot order: 01 Launch Octopus, 02 Sting Chameleon, 03 Armored
 Tables RematchStage / RematchCheckpoint in src/main.asm. Mapped: 07 Kuwanger -> fortress 1 spawn 2 (L held: spawn 3).
 Fortress 1 spawn 3 (desert screen): nothing appears even with no input for 1500 frames.
 $84:AADD only stops a Maverick reappearing in his own stage (stages < 09); it doesn't affect the fortress.
+
+## Custom spawn points (scripts/state2spawn.py)
+Workflow: user saves a RetroArch (bsnes) state standing where X should start; state2spawn.py decodes it (rzip ok)
+and prints a 29-byte record. Record y must be the camera top ($00B6), not X's standing y: X beams in from y and
+drops to the floor, and a beam that starts inside a platform falls through it (X died in a pit on the first try).
+New records go in free space; the stage's list is moved there with the record appended and $86:A780+2*stage repointed.
+Fortress 1 spawn 5 = Boomer Kuwanger's door (verified headless: X walks in, Kuwanger fight starts).

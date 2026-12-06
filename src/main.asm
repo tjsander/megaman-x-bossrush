@@ -73,6 +73,12 @@ org $80C93C
     RTS
 
 ;------------------------------------------------------------------------------
+; Extra spawn points. $86:A780 holds a word per stage: offset (from $A780) of that stage's list of record
+; offsets. A stage that gets new spawns has its list moved to free space with the new records appended.
+org $86A792                         ; $86:A780 + 2 * stage $09
+    dw (Stage09List&$FFFF)-$A780
+
+;------------------------------------------------------------------------------
 org !FREE
 
 ; Full loadout written to $7E:1F7B-$7E:1F9F ($1F7A, the stage byte, is left alone).
@@ -110,7 +116,7 @@ CheckpointTableEnd:
 
 ; Number of spawn points per stage (from the table at $86:A780); picks are clamped to this.
 CheckpointCount:
-    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$05,$04,$06,$01
+    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$06,$04,$06,$01   ; 09: +1 custom (Kuwanger door)
 
 ; Fortress progress bytes per fortress stage 09-0C ($1F7B sub-stage, $1F7D), as in the practice ROM's snapshots.
 FortressSubStage:
@@ -127,9 +133,16 @@ RematchStage:
     db $FF
 RematchCheckpoint:
     db $00,$00,$00,$00,$00,$00
-    db $02                          ; spawn 2: past the Vile scene, before the climb. Spawn 3 (hold L) is a
-                                    ;   locked desert screen that may be his arena (untested in real play)
+    db $05                          ; spawn 5 (custom): the corridor at his door
     db $00
+
+; Fortress 1 spawn list: the original five records ($86:AB1E-$AB92), then new ones.
+Stage09List:
+    dw $AB1E-$A780,$AB3B-$A780,$AB58-$A780,$AB75-$A780,$AB92-$A780
+    dw (Spawn09_Kuwanger&$FFFF)-$A780   ; 5
+; Built by scripts/state2spawn.py from a RetroArch state the user saved at Boomer Kuwanger's door.
+Spawn09_Kuwanger:
+    db $06,$00,$03,$98,$0F,$00,$01,$00,$0F,$00,$01,$80,$07,$00,$05,$00,$0F,$00,$0F,$00,$01,$00,$01,$00,$00,$80,$04,$00,$08
 
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
     LDX.b #LoadoutTableEnd-LoadoutTable-1

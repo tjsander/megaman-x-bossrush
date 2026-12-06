@@ -8,7 +8,8 @@ WRAM is found by looking for the progress block ($7E:1F70-$1F9F) and checked for
 
 Spawn record layout (29 bytes, read by $80:9DA3, $80:E601 and $80:E678):
   0-2   -> $1F08-$1F0A  stage event state (byte 0 = scroll-region index; live values work)
-  3-6   X x, y          ($0BAD, $0BB0)
+  3-6   X x, y          ($0BAD; y = camera top, since X beams in from there and drops to the floor.
+                        Using X's standing y makes the beam start inside the floor and fall through it.)
   7-10  camera x, y     ($00B4, $00B6)
   11-14 BG2 x, y        ($00B8, $00BA)
   15-22 scroll limits   ($1E56, $1E58, $1E5A, $1E5C)
@@ -93,7 +94,7 @@ def main():
     # nearest earlier record = the checkpoint the player last passed
     ref = recs[min(cp, len(recs) - 1)]
     rec = bytes([b(0x1F08), b(0x1F09), b(0x1F0A)]) + struct.pack(
-        "<HHHHHHHHHHHH", x, y, h(0xB4), h(0xB6), h(0xB8), h(0xBA),
+        "<HHHHHHHHHHHH", x, h(0xB6), h(0xB4), h(0xB6), h(0xB8), h(0xBA),
         h(0x1E56), h(0x1E58), h(0x1E5A), h(0x1E5C), h(0x1E92), h(0x1E94)) + bytes([ref[27], ref[28]])
     print(f"stage {stage:02X}, last checkpoint {cp}, X at {x:04X},{y:04X}, camera {h(0xB4):04X},{h(0xB6):04X}")
     print("record: " + " ".join(f"{v:02X}" for v in rec))
