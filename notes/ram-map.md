@@ -139,3 +139,9 @@ Slots 2 and 3 (first sent as Armadillo) are fortress 2 at x=129B and x=137C, jus
 - So a custom spawn must sit at an index below that boss door's entry. Appending it past the original records doesn't work. Mammoth's door (id 06) has an entry of 5.
 - Fix: Penguin's door spawn replaces fortress 2 index 0, and the stage start moves to index 4. Mammoth's door spawn replaces fortress 3 index 4.
 - The scroll limits `$1E56`-`$1E5C` ease toward targets at `$1E5E`/`$1E60` (x) each frame (`$80:E1F5`, `$80:E235`).
+
+### Post-stage screens skipped (confirmed headless)
+- The stage-exit handler at `$80:9BAD` calls the weapon-get screen (`JSR $AB9A`, skipped by the game when `$1FA0` is set after Exit) and then the password screen (`JSR $EFBE`, skipped by the game when `$1F7B` = 4).
+- The patch makes both branches unconditional (`$80:9BD8` and `$80:9BEE` → `BRA`), so neither routine runs or draws anything.
+- Return to stage select now takes 170 frames instead of about 420, with no button press. The test fails if either routine ever executes.
+- A on the upper-left corner starts fortress 1 at original spawn 4, Bospider's door. The L/R/X scouting aid is removed.

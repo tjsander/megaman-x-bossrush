@@ -72,6 +72,15 @@ org $80C93C
     LDA #$40
     RTS
 
+; Hook 7: after a stage ends, skip the weapon-get screen and the password screen and go straight back to
+; stage select. Both are self-contained subroutines in the stage-exit handler ($80:9BAD); the game
+; already skips the first after Exit ($1FA0 set) and the second in the final stage ($1F7B = 4).
+; The branches are made unconditional, so neither screen is drawn at all.
+org $809BD8
+    db $80                          ; was BNE: always skip JSR $AB9A (weapon-get screen)
+org $809BEE
+    db $80                          ; was BEQ: always skip JSR $EFBE (password screen)
+
 ;------------------------------------------------------------------------------
 ; Extra spawn points. $86:A780 holds a word per stage: offset (from $A780) of that stage's list of record
 ; offsets. A stage that gets new spawns has its list moved to free space with the new records appended.
@@ -117,10 +126,6 @@ CheckpointTable:
     db $05                          ; 0B fortress 3: spawn 5 = corridor before D-Rex (confirmed by user)
     db $00                          ; 0C fortress 4: only spawn = the chasm leading to the final bosses (confirmed by user)
 CheckpointTableEnd:
-
-; Number of spawn points per stage (from the table at $86:A780); picks are clamped to this.
-CheckpointCount:
-    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$06,$06,$07,$01   ; 09: +1 custom, 0A: +2 custom, 0B: +1 custom
 
 ; Fortress progress bytes per fortress stage 09-0C ($1F7B sub-stage, $1F7D), as in the practice ROM's snapshots.
 FortressSubStage:
@@ -239,6 +244,15 @@ StagePicked:
 .fortress
     TAX
     LDA.l CheckpointTable,x
+    CPX #$09                        ; upper-left corner with A held: Bospider's door (original spawn 4)
+    BNE .fortressAt
+    PHA
+    LDA.l $7E00A7
+    BPL +
+    PLA
+    LDA #$04
+    BRA .fortressAt
++   PLA
 .fortressAt                         ; A = spawn point, $1F7A = fortress stage 09-0C
     PHA
     LDA.l $7E1F7A
@@ -250,38 +264,12 @@ StagePicked:
     LDA.l FortressFlags7D,x
     STA.l $7E1F7D
     PLA
-    JSR AddScoutOffset
 .store
     STA.l !ChosenCheckpoint
     PLP
     INC $01                         ; original: INC $01 / INC $01 (D = $1E48)
     INC $01
     RTL
-
-; Scouting aid for fortress picks: holding L adds 1, R adds 2, X adds 4 to the spawn point,
-; clamped to the stage's count. In: A = spawn point, $1F7A = stage. Out: A.
-AddScoutOffset:
-    STA.l !ChosenCheckpoint
-    LDA.l $7E00A7
-    AND #$20                        ; L
-    BEQ +
-    LDA.l !ChosenCheckpoint : INC : STA.l !ChosenCheckpoint
-+   LDA.l $7E00A7
-    AND #$10                        ; R
-    BEQ +
-    LDA.l !ChosenCheckpoint : INC #2 : STA.l !ChosenCheckpoint
-+   LDA.l $7E00A7
-    AND #$40                        ; X
-    BEQ +
-    LDA.l !ChosenCheckpoint : CLC : ADC #$04 : STA.l !ChosenCheckpoint
-+   LDA.l $7E1F7A
-    TAX
-    LDA.l CheckpointCount,x
-    DEC
-    CMP.l !ChosenCheckpoint
-    BCC +                           ; count-1 < chosen: clamp
-    LDA.l !ChosenCheckpoint
-+   RTS
 
 ; Stage start: use the spawn point chosen on stage select (replaces STZ $1F81).
 StageStartCheckpoint:
