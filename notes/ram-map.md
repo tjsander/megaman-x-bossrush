@@ -125,3 +125,9 @@ The original game has no spawn between the stage start and Penguin. Waiting on a
 missed the Vile fight that works for the user).
 $81:80E3 (record byte 27) writes start-up values to RAM; it doesn't load graphics.
 User's "Armadillo" states (slots 2, 3) decode as fortress 2 at x=129B and x=137C (next to Rangda's spawn 3).
+
+### Fortress 1: Vile intro flag (confirmed in code)
+- `$1F7D` = 01 in fortress 1 means the Vile/Zero intro scene has played. `$83:E933` sets it, together with `$1F81` = 1, once the scene ends.
+- Vile's object (`$88:D364`) skips straight to its fight state when `$1F7D` is nonzero. `$83:E8F9` skips the scene setup when it is 01.
+- The user's save state 4, taken at the door after triggering the fight and dying, matches the corner start in RAM except for lives and `$1F25` (a fade value). That state's spawn record is byte-for-byte the original spawn 1.
+- The patch now sets `$1F7D` = 01 for fortress 1 (`FortressFlags7D`). In headless runs the scene no longer plays. Vile's appearance is waiting on the user's check in RetroArch.
