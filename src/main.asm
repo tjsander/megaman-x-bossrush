@@ -148,8 +148,7 @@ RematchCheckpoint:                  ; 0 = stage start until a door spawn is made
     db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
     db $02                          ; 06 Spark Mandrill: original spawn 2, his door (user save state 6 matches it)
     db $05                          ; 07 Boomer Kuwanger: custom spawn 5, the corridor at his door
-    db $00                          ; 08 Chill Penguin: stage start. Spawn 4 (his door) breaks his fight: a camera
-                                    ;   pan pushes X out of the stage (user, RetroArch)
+    db $04                          ; 08 Chill Penguin: custom spawn 4, before his door (user save state 10)
 
 ; Fortress 1 spawn list: the original five records ($86:AB1E-$AB92), then new ones.
 Stage09List:
@@ -166,7 +165,8 @@ Stage0AList:
     dw (Spawn0A_Eagle&$FFFF)-$A780      ; 5
 ; From the user's RetroArch states (slot 0: Chill Penguin's door, slot 1: Storm Eagle's walkway).
 Spawn0A_Penguin:
-    db $01,$00,$01,$B4,$05,$00,$05,$00,$05,$00,$05,$80,$02,$80,$05,$C0,$04,$00,$05,$00,$05,$00,$05,$00,$00,$00,$03,$00,$08
+    ; slot 10: a room before his door (first try, slot 0 at his door, broke his fight with a camera pan)
+    db $01,$00,$01,$34,$05,$00,$06,$B4,$04,$00,$06,$5A,$02,$00,$06,$00,$00,$00,$05,$00,$06,$00,$06,$00,$00,$00,$03,$00,$08
 Spawn0A_Eagle:
     db $05,$00,$01,$39,$10,$00,$02,$B9,$0F,$00,$02,$DC,$07,$00,$04,$00,$0D,$00,$12,$00,$02,$00,$02,$00,$00,$00,$03,$00,$0C
 
