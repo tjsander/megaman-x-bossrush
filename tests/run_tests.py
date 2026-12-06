@@ -22,7 +22,9 @@ def main():
     # stage -> cursor cell, from the game's own tables at $86:9B79 (x) and $86:9B82 (y)
     xs = [d[((0x869B79 >> 16) & 0x7F) * 0x8000 + (0x9B79 & 0x7FFF) + i] for i in range(8)]
     ys = [d[((0x869B82 >> 16) & 0x7F) * 0x8000 + (0x9B82 & 0x7FFF) + i] for i in range(8)]
-    for x, y in zip(xs, ys):
+    # corners: (cell) -> (fortress stage, spawn point)
+    corners = {(0, 0): (0x09, 1), (3, 0): (0x0A, 3), (0, 3): (0x0B, 5), (3, 3): (0x0C, 0)}
+    for x, y in list(zip(xs, ys)) + list(corners):
         if True:
             tmp.write_text(template.replace("CELL_X", str(x)).replace("CELL_Y", str(y)))
             res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(tmp)],
@@ -51,6 +53,15 @@ def main():
         if m:
             stage, cp, x = int(m[3], 16), int(m[4], 16), int(m[5], 16)
             b = [int(v, 16) for v in m[6].split()]
+            cell = (int(m[1]), int(m[2]))
+            if cell in corners:
+                want_stage, want_cp = corners[cell]
+                ok = stage == want_stage and cp == want_cp and abs(x - expected_spawn_x(d, stage, cp)) < 0x40 \
+                     and all(b[0x08 + 2 * i] == 0xDC for i in range(8)) and b[0x1A] == 0x20
+                print(f"corner {cell}: stage={stage:02X} cp={cp} x={x:04X} {'ok' if ok else 'FAIL'}")
+                if not ok:
+                    fails.append(line)
+                continue
             if not 1 <= stage <= 8 or stage in seen:
                 continue
             seen[stage] = True

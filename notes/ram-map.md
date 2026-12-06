@@ -73,3 +73,21 @@ Boss defeat: $84:AA10 sets the weapon bit, $84:AA32 INC $1F23. The stage handler
 $D3=0A once $1F23 bit 7 is set, shows the password screen, and at $80:9BF3 checks whether all 8 bosses are beaten.
 If they are, and $1F7C bit $40 is clear, it sets stage $09, TSB $1F7C #$40 and plays the fortress cinematic ($80:9C07).
 The loadout sets $1F7C = $40 so it always returns to stage select. $1F23 = $80 simulates "boss beaten" in tests.
+
+## Joypad (verified live)
+$00A7 held low byte (A $80, X $40, L $20, R $10), $00A8 held high byte (B $80, Y $40, Select $20, Start $10, d-pad),
+$00AB / $00AC newly pressed, same layout. The stage-select screen never reads A, X, L or R.
+
+## Stage select corners (patched)
+Confirm dispatch table $80:BFDE (one word per cell, index y*4+x). Corners now point at bank-$80 stubs ($80:FC00) that load
+stage 09-0C and jump to $80:C043. Original: UL/UR/LL switched the info display ($1E4B), LR entered the fortress.
+Free space: $80:FBCD-$80:FFA3 (all $FF). $7E:FF90 = spawn point chosen on stage select (no game code touches $7E:FF87-FF9E).
+
+## Fortress spawn points (screenshots via emu.takeScreenshot, see tests/shoot_spawns.py)
+| Stage | Spawns | What's there |
+|---|---|---|
+| 09 | 0 start (rooftops), 1 Vile/Zero scene (Vile leaves), 2 interior, needs a climb, 3 outdoor section start, 4 corridor -> Bospider | Vile fight not located yet |
+| 0A | 0 start, 1 interior, 2 sky platform, 3 corridor -> Rangda Bangda | |
+| 0B | 0-4 pipe sections, 5 corridor -> D-Rex | |
+| 0C | 0 bottom of a tall wall-jump shaft (camera opens as X climbs) | Velguarder/Sigma need new spawn records |
+Fortress boss defeat with $1F7C bit $40 set returns to stage select (simulated, ~270 frames).

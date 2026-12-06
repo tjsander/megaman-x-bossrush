@@ -4,6 +4,7 @@ lorom
 
 ; New code goes in the free space at the end of bank $86 ($86:FA44-$86:FFFF is $FF in the clean ROM).
 !FREE = $86FB00
+!ChosenCheckpoint = $7EFF90         ; unused by the game (no references to $7E:FF87-$FF9E)
 
 ;------------------------------------------------------------------------------
 ; Hook 1: Start Game. Inside new-game init, after the weapon slots are cleared.
@@ -27,14 +28,50 @@ org $80995D
     NOP #2
 
 ;------------------------------------------------------------------------------
+; Hook 4: stage-select confirm also accepts A (A = fortress rematch of that portrait).
+; Original: $80:BE39  AD AC 00 29 40 D0 07 AD AC 00 29 80 F0 03  (B or Y newly pressed -> JSR $BFD2)
+org $80BE39
+    JSL ConfirmPressed
+    BEQ $BE4A
+    NOP #8
+
+;------------------------------------------------------------------------------
+; Hook 5: corner squares. The confirm dispatch table at $80:BFDE has one entry per cursor cell
+; (index = y*4 + x). Corners originally switched the info display (UL/UR/LL) or entered the fortress (LR).
+org $80BFDE            ; cell 0 (upper left)
+    dw CornerUL
+org $80BFE4            ; cell 3 (upper right)
+    dw CornerUR
+org $80BFF6            ; cell 12 (lower left)
+    dw CornerLL
+org $80BFFC            ; cell 15 (lower right)
+    dw CornerLR
+
+; Corner handlers must live in bank $80 (JMP ($BFDE,X) stays in the bank). Free space: $80:FBCD-$80:FFA3.
+org $80FC00
+CornerUL:                           ; fortress 1: Vile, then Bospider
+    LDA #$09
+    JMP $C043
+CornerUR:                           ; fortress 2: Rangda Bangda
+    LDA #$0A
+    JMP $C043
+CornerLL:                           ; fortress 3: D-Rex
+    LDA #$0B
+    JMP $C043
+CornerLR:                           ; fortress 4: final battle
+    LDA #$0C
+    JMP $C043
+assert pc() <= $80FFA4
+
+;------------------------------------------------------------------------------
 org !FREE
 
 ; Full loadout written to $7E:1F7B-$7E:1F9F ($1F7A, the stage byte, is left alone).
 ; Layout: notes/ram-map.md. Values follow the practice ROM's "everything" snapshot.
 LoadoutTable:
     db $00                          ; 1F7B fortress sub-stage
-    db $40                          ; 1F7C bit $40: fortress intro already seen. Without it, beating the
-                                    ;   last unbeaten boss plays the fortress cinematic ($80:9C07)
+    db $C0                          ; 1F7C bit $40: fortress-opening cinematic seen (else beating the last
+                                    ;   unbeaten boss plays it, $80:9C07); bit $80: Zero's fortress intro seen
     db $00,$00,$00                  ; 1F7D-1F7F
     db $02                          ; 1F80 lives
     db $00                          ; 1F81 checkpoint (set at stage start)
@@ -51,12 +88,33 @@ LoadoutTable:
     db $00,$00,$00                  ; 1F9D-1F9F
 LoadoutTableEnd:
 
-; Last checkpoint index per stage id 00-0C (fortress entries come later).
+; Checkpoint to start at, per stage id 00-0C.
+; Fortress values are first guesses until each spawn point has been scouted.
 CheckpointTable:
     db $00                          ; 00 intro
-    db $02,$02,$02,$02,$02,$02,$02,$02 ; 01-08 Mavericks: third spawn point
-    db $00,$00,$00,$00              ; 09-0C fortress
+    db $02,$02,$02,$02,$02,$02,$02,$02 ; 01-08 Mavericks: third spawn point (boss corridor)
+    db $01                          ; 09 fortress 1: spawn 1 = Vile/Zero scene (Vile fight is further on; TODO)
+    db $03                          ; 0A fortress 2: spawn 3 = corridor before Rangda Bangda (verified on screen)
+    db $05                          ; 0B fortress 3: spawn 5 = corridor before D-Rex (verified on screen)
+    db $00                          ; 0C fortress 4: only spawn = bottom of the opening shaft (TODO: new spawns)
 CheckpointTableEnd:
+
+; Number of spawn points per stage (from the table at $86:A780); picks are clamped to this.
+CheckpointCount:
+    db $04,$03,$03,$03,$03,$03,$03,$03,$03,$05,$04,$06,$01
+
+; Fortress progress bytes per fortress stage 09-0C ($1F7B sub-stage, $1F7D), as in the practice ROM's snapshots.
+FortressSubStage:
+    db $00,$01,$02,$03
+FortressFlags7D:
+    db $00,$03,$03,$03
+
+; A on a Maverick portrait: that boss's fortress rematch. Stage id and spawn point per Maverick 01-08.
+; $FF = not mapped yet (behaves like B). TODO: scout where each rematch is.
+RematchStage:
+    db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+RematchCheckpoint:
+    db $00,$00,$00,$00,$00,$00,$00,$00
 
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
     LDX.b #LoadoutTableEnd-LoadoutTable-1
@@ -73,36 +131,96 @@ NewGame:
     PLP
     RTL
 
+; Stage-select confirm: Z clear if B or Y ($00AC bits $80/$40) or A ($00AB bit $80) was just pressed.
+ConfirmPressed:
+    LDA.l $7E00AC
+    AND #$C0
+    BNE +
+    LDA.l $7E00AB
+    AND #$80
++   RTL
+
+; Stage picked. A = stage id: 01-08 portrait, 09-0C corner. D = $1E48 (stage-select work area).
 StagePicked:
     PHP
     SEP #$30
-    STA.l $7E1F7A                   ; original: STA $1F7A
+    STA.l $7E1F7A
     JSR ApplyLoadout
-    LDA.l $7E1F7A                   ; leave the picked stage's weapon unowned so its boss spawns
-    BEQ +
+    LDA.l $7E1F7A
     CMP #$09
-    BCS +
+    BCS .fortress
+    TAX
+    LDA.l $7E00A7                   ; A held: fortress rematch, if mapped
+    BPL .maverick
+    LDA.l RematchStage-1,x
+    BMI .maverick
+    STA.l $7E1F7A
+    LDA.l RematchCheckpoint-1,x
+    BRA .fortressAt
+.maverick                           ; leave this stage's weapon unowned so its boss spawns
+    TXA
     DEC
     ASL
     TAX
     LDA #$00
     STA.l $7E1F88,x
-+   PLP
+    LDA.l $7E1F7A
+    TAX
+    LDA.l CheckpointTable,x
+    BRA .store
+.fortress
+    TAX
+    LDA.l CheckpointTable,x
+.fortressAt                         ; A = spawn point, $1F7A = fortress stage 09-0C
+    PHA
+    LDA.l $7E1F7A
+    SEC
+    SBC #$09
+    TAX
+    LDA.l FortressSubStage,x
+    STA.l $7E1F7B
+    LDA.l FortressFlags7D,x
+    STA.l $7E1F7D
+    PLA
+    JSR AddScoutOffset
+.store
+    STA.l !ChosenCheckpoint
+    PLP
     INC $01                         ; original: INC $01 / INC $01 (D = $1E48)
     INC $01
     RTL
 
+; Scouting aid for fortress picks: holding L adds 1, R adds 2, X adds 4 to the spawn point,
+; clamped to the stage's count. In: A = spawn point, $1F7A = stage. Out: A.
+AddScoutOffset:
+    STA.l !ChosenCheckpoint
+    LDA.l $7E00A7
+    AND #$20                        ; L
+    BEQ +
+    LDA.l !ChosenCheckpoint : INC : STA.l !ChosenCheckpoint
++   LDA.l $7E00A7
+    AND #$10                        ; R
+    BEQ +
+    LDA.l !ChosenCheckpoint : INC #2 : STA.l !ChosenCheckpoint
++   LDA.l $7E00A7
+    AND #$40                        ; X
+    BEQ +
+    LDA.l !ChosenCheckpoint : CLC : ADC #$04 : STA.l !ChosenCheckpoint
++   LDA.l $7E1F7A
+    TAX
+    LDA.l CheckpointCount,x
+    DEC
+    CMP.l !ChosenCheckpoint
+    BCC +                           ; count-1 < chosen: clamp
+    LDA.l !ChosenCheckpoint
++   RTS
+
+; Stage start: use the spawn point chosen on stage select (replaces STZ $1F81).
 StageStartCheckpoint:
     PHP
     SEP #$30
-    LDA.l $7E1F7A
-    CMP.b #CheckpointTableEnd-CheckpointTable
-    BCS +
-    TAX
-    LDA.l CheckpointTable,x
-    BRA ++
-+   LDA #$00
-++  STA.l $7E1F81                   ; replaces STZ $1F81
+    LDA.l !ChosenCheckpoint
+    STA.l $7E1F81
     PLP
     LDA $1F7F                       ; original instruction; sets Z for the BEQ that follows
     RTL

@@ -14,6 +14,7 @@ local press = nil
 DEBUG = false
 lastsig = ""
 sawFortress = false
+enteredStage = 0
 emu.addEventCallback(function()
   local inp = {}
   if phase == "boot" and frame % 90 < 8 and frame > 200 then inp.start = true end
@@ -43,8 +44,11 @@ emu.addEventCallback(function()
       print(string.format("CELL %d,%d stage=%02X cp=%02X x=%04X %s", cells[cell][1], cells[cell][2],
         r(0x1F7A), r(0x1F81), r(0x0BAD) | (r(0x0BAE) << 8), block()))
       -- simulate the boss kill: set the stage's weapon bit (as $84:AA10 does) and run the stage-exit flow
-      local slot = 0x1F88 + 2 * (r(0x1F7A) - 1)
-      emu.write(slot, r(slot) | 0x40, W)
+      if r(0x1F7A) <= 8 then
+        local slot = 0x1F88 + 2 * (r(0x1F7A) - 1)
+        emu.write(slot, r(slot) | 0x40, W)
+      end
+      enteredStage = r(0x1F7A)
       emu.write(0x1F23, 0x80, W)  -- boss defeated + weapon-get finished (stage handler then exits via $D3=08 -> 0A)
       phase = "exit"; t0 = frame
     end
@@ -52,7 +56,7 @@ emu.addEventCallback(function()
     local t = frame - t0
     local sig = string.format("D2=%02X D3=%02X D4=%02X D7=%02X st=%02X ss=%02X", r(0xD2), r(0xD3), r(0xD4), r(0xD7), r(0x1F7A), r(0x1E49))
     if DEBUG and sig ~= lastsig then print(string.format("  t=%d %s", t, sig)); lastsig = sig end
-    if r(0x1F7A) >= 9 and r(0x1F7A) <= 0x0C then sawFortress = true end
+    if r(0x1F7A) >= 9 and r(0x1F7A) <= 0x0C and r(0x1F7A) ~= enteredStage and r(0xD2) == 2 then sawFortress = true end
     if r(0xD2) == 0 and r(0x1E49) == 4 and t > 30 then
       print(string.format("POST %d,%d %s stage=%02X frames=%d", cells[cell][1], cells[cell][2],
         sawFortress and "fortress-cinematic" or "select", r(0x1F7A), t)); phase = "next"
