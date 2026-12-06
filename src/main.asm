@@ -143,7 +143,8 @@ RematchCheckpoint:                  ; 0 = stage start until a door spawn is made
     db $05                          ; 05 Storm Eagle: custom spawn 5, sky walkway
     db $00
     db $05                          ; 07 Boomer Kuwanger: custom spawn 5, the corridor at his door
-    db $04                          ; 08 Chill Penguin: custom spawn 4, at his door
+    db $00                          ; 08 Chill Penguin: stage start. Spawn 4 (his door) breaks his fight: a camera
+                                    ;   pan pushes X out of the stage (user, RetroArch)
 
 ; Fortress 1 spawn list: the original five records ($86:AB1E-$AB92), then new ones.
 Stage09List:
