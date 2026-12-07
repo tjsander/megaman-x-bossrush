@@ -36,7 +36,7 @@ Hadouken: at full health, press down, down-forward, forward, then fire.
 
 ## Corner art
 
-The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. Two files hold it:
+The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. The game turns sprites off during the screen's opening effect, so the original panels' insides are cleared: the corners show as empty frames until the effect ends and the art appears. Two files hold it:
 
 | File | Format |
 |---|---|

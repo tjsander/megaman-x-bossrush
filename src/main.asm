@@ -205,6 +205,7 @@ Spawn0B_Mammoth:
 !CornerVram = $7000                 ; word address of sprite tile 256 (OBJ base $6000 + name-table offset $1000)
 !CornerOamSlot = 96
 !CornerSprites = 27
+!CornerBlankTile = $1800             ; BG1 tile 0 (empty), palette 6, as the panel frame uses
 
 CornerArtInit:                      ; 8-bit A on entry; D = $1E48
     PHP
@@ -238,6 +239,17 @@ CornerArtInit:                      ; 8-bit A on entry; D = $1E48
     REP #$20
     INX #2
     CPX.w #18*2
+    BNE -
+    LDX #$0000                      ; clear the inside of the three original panels in the BG1 tilemap:
+-   LDA.l CornerPanelRows,x         ; sprites are off during the screen's opening effect, which would
+    STA $2116                       ; otherwise show the old STAGE/MAP/SPEC panels before the art appears
+    LDY.w #4
+--  LDA.w #!CornerBlankTile
+    STA $2118
+    DEY
+    BNE --
+    INX #2
+    CPX.w #12*2
     BNE -
     SEP #$20
     LDA.l $7E00C2                   ; restore NMI/joypad enable from the game's shadow
@@ -308,6 +320,10 @@ CornerRowVram:                      ; VRAM word address of each packed row: corn
     dw !CornerVram+$000,!CornerVram+$100,!CornerVram+$200,!CornerVram+$300,!CornerVram+$400,!CornerVram+$500
     dw !CornerVram+$060,!CornerVram+$160,!CornerVram+$260,!CornerVram+$360,!CornerVram+$460,!CornerVram+$560
     dw !CornerVram+$600,!CornerVram+$700,!CornerVram+$800,!CornerVram+$900,!CornerVram+$A00,!CornerVram+$B00
+CornerPanelRows:                    ; BG1 tilemap word address of each panel's inner 4x4 rows ($5000 + row*32 + col)
+    dw $5000+(3*32)+5,$5000+(4*32)+5,$5000+(5*32)+5,$5000+(6*32)+5      ; upper left: cols 5-8, rows 3-6
+    dw $5000+(3*32)+23,$5000+(4*32)+23,$5000+(5*32)+23,$5000+(6*32)+23  ; upper right: cols 23-26
+    dw $5000+(21*32)+5,$5000+(22*32)+5,$5000+(23*32)+5,$5000+(24*32)+5  ; lower left: rows 21-24
 CornerRowSource:                    ; source of each packed row
     dw CornerTiles+(0*192),CornerTiles+(1*192),CornerTiles+(2*192),CornerTiles+(3*192),CornerTiles+(4*192),CornerTiles+(5*192)
     dw CornerTiles+(6*192),CornerTiles+(7*192),CornerTiles+(8*192),CornerTiles+(9*192),CornerTiles+(10*192),CornerTiles+(11*192)
