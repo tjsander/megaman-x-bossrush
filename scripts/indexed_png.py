@@ -1,7 +1,9 @@
-"""Minimal reader and writer for indexed-colour (palette) PNG files, standard library only.
+"""Minimal PNG reader and indexed-PNG writer, standard library only.
 
 read(path)  -> (width, height, pixels, palette): pixels is a list of rows of palette indices,
-               palette a list of (r, g, b). Accepts bit depths 1, 2, 4 and 8, non-interlaced.
+               palette a list of (r, g, b). Indexed PNGs only; bit depths 1, 2, 4 and 8, non-interlaced.
+read_rgba(path) -> (width, height, pixels): rows of (r, g, b, a). Indexed (alpha from tRNS),
+               RGB and RGBA PNGs at 8 bits per channel, non-interlaced.
 write(path, width, height, pixels, palette): writes an 8-bit indexed PNG; palette index 0 is
                marked transparent (tRNS), as Aseprite expects for indexed sprites.
 """
@@ -32,46 +34,64 @@ def _paeth(a, b, c):
     return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
 
 
-def read(path):
-    ihdr, plte, idat = None, b"", bytearray()
+def _decode(path):
+    ihdr, plte, trns, idat = None, b"", b"", bytearray()
     for tag, body in _chunks(open(path, "rb").read()):
         if tag == b"IHDR":
             ihdr = struct.unpack(">IIBBBBB", body)
         elif tag == b"PLTE":
             plte = body
+        elif tag == b"tRNS":
+            trns = body
         elif tag == b"IDAT":
             idat += body
     if ihdr is None:
         raise PngError("no IHDR chunk")
     w, h, depth, ctype, _, _, interlace = ihdr
-    if ctype != 3:
-        raise PngError("the PNG is not indexed colour: in Aseprite use Sprite > Color Mode > Indexed, then save as PNG")
     if interlace:
         raise PngError("interlaced PNGs aren't supported: save without interlacing")
-    stride = (w * depth + 7) // 8
+    channels = {3: 1, 2: 3, 6: 4}.get(ctype)
+    if channels is None or (ctype != 3 and depth != 8):
+        raise PngError("unsupported PNG type: save it as indexed, RGB or RGBA with 8 bits per channel")
+    bpp = max(1, channels * depth // 8)                 # bytes per pixel, for the filters
+    stride = (w * channels * depth + 7) // 8
     raw = zlib.decompress(bytes(idat))
-    rows, prev, pos = [], bytearray(stride), 0
+    lines, prev, pos = [], bytearray(stride), 0
     for _ in range(h):
         f, line = raw[pos], bytearray(raw[pos + 1:pos + 1 + stride])
         pos += 1 + stride
         for i in range(stride):
-            a = line[i - 1] if i else 0
-            b, c = prev[i], (prev[i - 1] if i else 0)
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], (prev[i - bpp] if i >= bpp else 0)
             line[i] = (line[i] + (0, a, b, (a + b) // 2, _paeth(a, b, c))[f]) & 0xFF
-        per = 8 // depth if depth < 8 else 1
-        mask = (1 << depth) - 1
-        px = []
-        for x in range(w):
-            if depth == 8:
-                px.append(line[x])
-            else:
-                byte = line[x // per]
-                shift = 8 - depth * (x % per + 1)
-                px.append(byte >> shift & mask)
-        rows.append(px)
+        lines.append(line)
         prev = line
+    return w, h, depth, ctype, plte, trns, lines
+
+
+def _indices(w, depth, line):
+    if depth == 8:
+        return list(line[:w])
+    per, mask = 8 // depth, (1 << depth) - 1
+    return [line[x // per] >> (8 - depth * (x % per + 1)) & mask for x in range(w)]
+
+
+def read(path):
+    w, h, depth, ctype, plte, _, lines = _decode(path)
+    if ctype != 3:
+        raise PngError("the PNG is not indexed colour")
     palette = [tuple(plte[i:i + 3]) for i in range(0, len(plte) - 2, 3)]
-    return w, h, rows, palette
+    return w, h, [_indices(w, depth, l) for l in lines], palette
+
+
+def read_rgba(path):
+    w, h, depth, ctype, plte, trns, lines = _decode(path)
+    if ctype == 3:
+        pal = [tuple(plte[i:i + 3]) + (trns[i // 3] if i // 3 < len(trns) else 255,)
+               for i in range(0, len(plte) - 2, 3)]
+        return w, h, [[pal[i] for i in _indices(w, depth, l)] for l in lines]
+    n = 3 if ctype == 2 else 4
+    return w, h, [[tuple(l[x * n:x * n + n]) + ((255,) if n == 3 else ()) for x in range(w)] for l in lines]
 
 
 def write(path, w, h, pixels, palette):

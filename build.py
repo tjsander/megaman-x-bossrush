@@ -19,20 +19,31 @@ def pack_corner_art(out):
     import indexed_png
     path = ROOT / "art/corners.png"
     try:
-        w, h, px, palette = indexed_png.read(path)
+        w, h, px = indexed_png.read_rgba(path)
     except (OSError, indexed_png.PngError) as e:
         sys.exit(f"{path.relative_to(ROOT)}: {e}")
     if (w, h) != (144, 48):
         sys.exit(f"art/corners.png must be 144x48 (three 48x48 corners side by side), not {w}x{h}")
     names = ("upper-left", "upper-right", "lower-left")
+    # Each corner gets its own 16-colour palette, built from the colours it uses: colour 0 is transparent,
+    # then up to 15 colours, in order of first appearance. Colours are rounded to the SNES's 5 bits.
+    snes = lambda r, g, b: (r >> 3) | (g >> 3) << 5 | (b >> 3) << 10
+    pal, idx = b"", [[0] * 144 for _ in range(48)]
     for c in range(3):
-        bad = {px[y][x] for y in range(48) for x in range(48 * c, 48 * c + 48)} - {0} - set(range(16 * c, 16 * c + 16))
-        if bad:
-            extra = " (or 0 for transparent)" if c else ""
-            sys.exit(f"art/corners.png: the {names[c]} corner (x {48 * c}-{48 * c + 47}) may only use palette "
-                     f"colours {16 * c}-{16 * c + 15}{extra}; it uses {sorted(bad)}")
-    palette = (palette + [(0, 0, 0)] * 48)[:48]
-    pal = b"".join(((r >> 3) | (g >> 3) << 5 | (b >> 3) << 10).to_bytes(2, "little") for r, g, b in palette)
+        colours = []
+        for y in range(48):
+            for x in range(48 * c, 48 * c + 48):
+                r, g, b, a = px[y][x]
+                if a < 128:
+                    continue                                    # transparent
+                v = snes(r, g, b)
+                if v not in colours:
+                    colours.append(v)
+                idx[y][x] = colours.index(v) + 1
+        if len(colours) > 15:
+            sys.exit(f"art/corners.png: the {names[c]} corner (x {48 * c}-{48 * c + 47}) uses {len(colours)} colours "
+                     f"after rounding to SNES colours; the limit is 15 plus transparent")
+        pal += b"".join(v.to_bytes(2, "little") for v in [0] + colours + [0] * (15 - len(colours)))
     packed = bytearray()
     for c in range(3):
         for ty in range(6):
@@ -40,7 +51,7 @@ def pack_corner_art(out):
                 planes = [[0] * 8 for _ in range(4)]
                 for y in range(8):
                     for x in range(8):
-                        v = px[ty * 8 + y][48 * c + tx * 8 + x] & 15
+                        v = idx[ty * 8 + y][48 * c + tx * 8 + x]
                         for p in range(4):
                             if v >> p & 1:
                                 planes[p][y] |= 0x80 >> x

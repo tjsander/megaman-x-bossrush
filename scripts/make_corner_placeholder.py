@@ -3,8 +3,7 @@
 
 art/corners.png: 144x48 indexed-colour PNG, the three 48x48 corners side by side:
   x 0-47 upper-left corner, x 48-95 upper-right corner, x 96-143 lower-left corner.
-  Each corner uses its own block of 16 palette colours: 0-15, 16-31 and 32-47.
-  The first colour of each block is transparent (the panel behind shows through), and so is colour 0 anywhere.
+  Up to 15 colours per corner plus transparent; build.py makes each corner's palette from the colours it uses.
 """
 import pathlib, sys
 
