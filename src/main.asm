@@ -72,6 +72,14 @@ org $80C93C
     LDA #$40
     RTS
 
+; Hook 8: corner art on stage select. At the end of the stage-select setup (still blanked, just before the
+; fade-in), load art/corners.bin into sprite VRAM and art/corners.pal into sprite palettes 5-7, and place
+; 27 large sprites over the three corner panels. The game never touches OAM buffer slots 96+ on this screen.
+; Original: $80:BDF1  A9 0F 8D B3 00  (LDA #$0F / STA $00B3: brightness target for the fade-in)
+org $80BDF1
+    JSL CornerArtInit
+    NOP
+
 ; Hook 7: after a stage ends, skip the weapon-get screen and the password screen and go straight back to
 ; stage select. Both are self-contained subroutines in the stage-exit handler ($80:9BAD); the game
 ; already skips the first after Exit ($1FA0 set) and the second in the final stage ($1F7B = 4).
@@ -192,6 +200,124 @@ Stage0BList:
 Spawn0B_Mammoth:
     db $08,$00,$00,$B4,$0D,$00,$02,$00,$0D,$00,$02,$00,$0D,$00,$02,$00,$0A,$00,$0D,$00,$02,$00,$02,$00,$00,$00,$00,$0E,$08
 
+;------------------------------------------------------------------------------
+; Corner art (hook 8). Layout and format: README.md, "Corner art".
+!CornerVram = $7000                 ; word address of sprite tile 256 (OBJ base $6000 + name-table offset $1000)
+!CornerOamSlot = 96
+!CornerSprites = 27
+
+CornerArtInit:                      ; 8-bit A on entry; D = $1E48
+    PHP
+    SEP #$20
+    REP #$10
+    LDA #$00
+    STA $4200                       ; NMI off during the upload: its own VRAM/DMA work would interleave with ours
+    STA $420C                       ; HDMA off too (it cuts a running DMA short); the NMI restores it from $C3
+    LDA #$80
+    STA.l $7E00B3                   ; forced blank, kept by the NMI afterwards until the fade-in ($B3 -> $2100)
+    STA $2100
+    STA $2115                       ; VRAM increment after high byte
+    LDX #$0000
+-   SEP #$20                        ; channel 0 (the NMI's channel; the NMI is off here)
+    LDA #$01
+    STA $4300                       ; DMA 0: CPU -> PPU, two registers ($2118/$2119)
+    LDA #$18
+    STA $4301
+    LDA.b #CornerTiles>>16
+    STA $4304
+    REP #$20
+    LDA.l CornerRowSource,x         ; 18 rows of 6 tiles: copy each to its place in the 16-tile-wide sheet
+    STA $4302
+    LDA.l CornerRowVram,x
+    STA $2116
+    LDA.w #6*32
+    STA $4305
+    SEP #$20
+    LDA #$01
+    STA $420B
+    REP #$20
+    INX #2
+    CPX.w #18*2
+    BNE -
+    SEP #$20
+    LDA.l $7E00C2                   ; restore NMI/joypad enable from the game's shadow
+    STA $4200
+    LDX.w #CornerPalettesEnd-CornerPalettes-1
+-   LDA.l CornerPalettes,x
+    STA.l $7E0300+$1A0,x            ; palette buffer, sprite palettes 5-7 (CGRAM 208-255)
+    DEX
+    BPL -
+    LDA #$01
+    STA.l $7E00A1                   ; upload the palette buffer at the next NMI
+    LDX.w #!CornerSprites*4-1
+-   LDA.l CornerOam,x
+    STA.l $7E0700+(!CornerOamSlot*4),x
+    DEX
+    BPL -
+    LDX #$0006
+-   LDA.l CornerOamHigh,x
+    STA.l $7E0900+(!CornerOamSlot/4),x
+    DEX
+    BPL -
+    PLP
+    LDA #$0F                        ; original
+    STA.l $7E00B3
+    RTL
+
+CornerArtHide:                      ; move the corner sprites off screen (on leaving stage select)
+    PHP
+    SEP #$20
+    REP #$10
+    LDX.w #(!CornerSprites-1)*4
+    LDA #$E0
+-   STA.l $7E0700+(!CornerOamSlot*4)+1,x
+    DEX #4
+    BPL -
+    PLP
+    RTS
+
+CornerOam:                          ; x, y, tile, attr (name table 2, palette 5/6/7, priority 3)
+    db $20,$0F,$00,$3B
+    db $30,$0F,$02,$3B
+    db $40,$0F,$04,$3B
+    db $20,$1F,$20,$3B
+    db $30,$1F,$22,$3B
+    db $40,$1F,$24,$3B
+    db $20,$2F,$40,$3B
+    db $30,$2F,$42,$3B
+    db $40,$2F,$44,$3B
+    db $B0,$0F,$06,$3D
+    db $C0,$0F,$08,$3D
+    db $D0,$0F,$0A,$3D
+    db $B0,$1F,$26,$3D
+    db $C0,$1F,$28,$3D
+    db $D0,$1F,$2A,$3D
+    db $B0,$2F,$46,$3D
+    db $C0,$2F,$48,$3D
+    db $D0,$2F,$4A,$3D
+    db $20,$9F,$60,$3F
+    db $30,$9F,$62,$3F
+    db $40,$9F,$64,$3F
+    db $20,$AF,$80,$3F
+    db $30,$AF,$82,$3F
+    db $40,$AF,$84,$3F
+    db $20,$BF,$A0,$3F
+    db $30,$BF,$A2,$3F
+    db $40,$BF,$A4,$3F
+CornerRowVram:                      ; VRAM word address of each packed row: corner, then row 0-5
+    dw !CornerVram+$000,!CornerVram+$100,!CornerVram+$200,!CornerVram+$300,!CornerVram+$400,!CornerVram+$500
+    dw !CornerVram+$060,!CornerVram+$160,!CornerVram+$260,!CornerVram+$360,!CornerVram+$460,!CornerVram+$560
+    dw !CornerVram+$600,!CornerVram+$700,!CornerVram+$800,!CornerVram+$900,!CornerVram+$A00,!CornerVram+$B00
+CornerRowSource:                    ; source of each packed row
+    dw CornerTiles+(0*192),CornerTiles+(1*192),CornerTiles+(2*192),CornerTiles+(3*192),CornerTiles+(4*192),CornerTiles+(5*192)
+    dw CornerTiles+(6*192),CornerTiles+(7*192),CornerTiles+(8*192),CornerTiles+(9*192),CornerTiles+(10*192),CornerTiles+(11*192)
+    dw CornerTiles+(12*192),CornerTiles+(13*192),CornerTiles+(14*192),CornerTiles+(15*192),CornerTiles+(16*192),CornerTiles+(17*192)
+CornerOamHigh:                      ; size bits: slots 96-122 large
+    db $AA,$AA,$AA,$AA,$AA,$AA,$2A
+CornerPalettes:
+    incbin "../art/corners.pal"
+CornerPalettesEnd:
+
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
     LDX.b #LoadoutTableEnd-LoadoutTable-1
 -   LDA.l LoadoutTable,x
@@ -221,6 +347,7 @@ StagePicked:
     PHP
     SEP #$30
     STA.l $7E1F7A
+    JSR CornerArtHide
     JSR ApplyLoadout
     LDA.l $7E1F7A
     CMP #$09
@@ -285,3 +412,12 @@ StageStartCheckpoint:
     RTL
 
 assert pc() <= $870000
+
+;------------------------------------------------------------------------------
+; Corner art tiles, packed by build.py from art/corners.bin: 3 corners x 6 rows x 6 tiles (3456 bytes).
+; Free space: $88:ECA7-$88:FFFF is $FF in the clean ROM.
+org $88ED00
+CornerTiles:
+    incbin "../out/corners_packed.bin"
+CornerTilesEnd:
+assert pc() <= $890000

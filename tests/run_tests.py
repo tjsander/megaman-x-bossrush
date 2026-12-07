@@ -55,6 +55,9 @@ def main():
     res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(ROOT / "tests/test_hadouken.lua")],
                          capture_output=True, text=True, timeout=300).stdout
     out += "\n".join(l for l in res.splitlines() if l.startswith("HADOUKEN")) + "\n"
+    res = subprocess.run([str(ROOT / "tools/bin/mesen"), "--testrunner", str(ROM), str(ROOT / "tests/test_corners.lua")],
+                         capture_output=True, text=True, timeout=300).stdout
+    out += "\n".join(l for l in res.splitlines() if l.startswith(("CORNERTILES", "CORNERYS"))) + "\n"
     fails, seen = [], {}
     for line in out.splitlines():
         if line.startswith("POST"):
@@ -64,6 +67,19 @@ def main():
         if line.startswith("EXIT"):
             print("pause-menu " + line)
             if not line.endswith(" select"):
+                fails.append(line)
+        if line.startswith("CORNERTILES"):
+            ok = bytes.fromhex(line.split()[1]) == (ROOT / "out/corners_packed.bin").read_bytes()
+            print(f"corner art tiles in VRAM {'ok' if ok else 'FAIL'}")
+            if not ok:
+                fails.append("corner art tiles in VRAM differ from out/corners_packed.bin")
+        if line.startswith("CORNERYS"):
+            parts = line.split()
+            where, ys = parts[1], parts[2] if len(parts) > 2 else ""
+            want = "E0" * 27 if where == "stage" else None
+            ok = (ys == want) if want else (len(ys) == 54 and "E0" not in [ys[i:i + 2] for i in range(0, 54, 2)])
+            print(f"corner sprites on {where}: {'hidden' if where == 'stage' else 'shown'} {'ok' if ok else 'FAIL'}")
+            if not ok:
                 fails.append(line)
         if line.startswith("HADOUKEN"):
             print(line)

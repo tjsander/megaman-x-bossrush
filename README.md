@@ -34,6 +34,17 @@ A Maverick's own weapon is removed when you pick his stage, because the game tre
 
 Hadouken: at full health, press down, down-forward, forward, then fire.
 
+## Corner art
+
+The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. Two files hold it:
+
+| File | Format |
+|---|---|
+| `art/corners.bin` | SNES 4bpp tiles, 6144 bytes: a sheet 16 tiles wide by 12 tall (128×96 px). Each corner is a 48×48 px area (6×6 tiles). Upper left: tiles x 0–5, y 0–5. Upper right: x 6–11, y 0–5. Lower left: x 0–5, y 6–11. The rest of the sheet is unused. Colour 0 is transparent. |
+| `art/corners.pal` | 3 palettes of 16 colours, 96 bytes, BGR555 little-endian. One palette per corner, same order. |
+
+Edit them with a tile editor such as YY-CHR (open `corners.bin` as SNES 4bpp, 16 tiles wide) or Tile Molester, then run `python3 build.py`. The build packs the three corners into free ROM space (`$88:ED00`). On screen they use sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py` restores the placeholders.
+
 ## Applying the patch
 
 You need a clean, headerless dump of the US v1.1 cartridge. SHA-1: `c65216760ba99178100a10d98457cf11496c2097`.
@@ -65,6 +76,8 @@ python3 tests/run_tests.py               # headless test suite, about 20 minutes
 | `build.py` | Checks the ROM, assembles, fixes the checksum, writes the ROM and the BPS |
 | `tests/run_tests.py` | Test suite: every stage-select pick, return to stage select, Exit, the stage-select screen and Hadouken |
 | `tests/*.lua` | Mesen scripts used by the suite, plus older probes. All of them only print, and none need file access |
+| `art/` | The corner art: tiles and palettes (see "Corner art") |
+| `scripts/make_corner_placeholder.py` | Writes the placeholder corner art |
 | `scripts/state2spawn.py` | Turns a RetroArch save state, taken where X should start, into a spawn record |
 | `scripts/dis65816.py` | A small 65816 disassembler for reading the ROM |
 | `notes/ram-map.md` | Memory addresses and game routines found while making the patch |

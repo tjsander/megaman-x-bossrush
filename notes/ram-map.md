@@ -145,3 +145,8 @@ Slots 2 and 3 (first sent as Armadillo) are fortress 2 at x=129B and x=137C, jus
 - The patch makes both branches unconditional (`$80:9BD8` and `$80:9BEE` → `BRA`), so neither routine runs or draws anything.
 - Return to stage select now takes 170 frames instead of about 420, with no button press. The test fails if either routine ever executes.
 - A on the upper-left corner starts fortress 1 at original spawn 4, Bospider's door. The L/R/X scouting aid is removed.
+
+### Stage-select corner art (confirmed headless)
+- The stage-select screen uses BG mode 1. BG1 holds the portraits and panels, and all 8 of its palettes are in use. BG2 holds Sigma's face, BG3 the frame. Sprite palettes 0, 2, 5, 6 and 7 are free there.
+- Its setup ends at `$80:BDF1` (`LDA #$0F / STA $00B3`, the fade-in brightness) while the screen is still blanked. The NMI copies `$B3` to `$2100` every frame (`$80:8421`), writes HDMA enable from `$C3` (`$80:840C`), and sends the OAM buffer `$0700` (544 bytes) every frame. It sends the palette buffer `$0300` when `$A1` ≠ 0. `$C2` is the `$4200` shadow.
+- The hook uploads 18 rows of 6 tiles to sprite VRAM word `$7000`+ (tiles 256–447). Each copy sets every DMA register again on channel 0, with NMI and HDMA off: HDMA cuts a running DMA short, and the NMI reuses the registers. It then writes palettes 5–7 into `$0300`+`$1A0` and 27 large sprites into OAM buffer slots 96–122, which the game never touches on this screen. `StagePicked` moves them off screen.
