@@ -1,0 +1,31 @@
+<!-- Additions for https://datacrystal.tcrf.net/wiki/Mega_Man_X/RAM_map
+     Paste below the existing list. Same format as the existing entries: one "address - description" line each.
+     All addresses verified on US v1.1 by code reading and live runs in Mesen 2. -->
+
+=== Game state (US v1.1) ===
+ 7E:00A1 - Nonzero: upload the palette buffer 7E:0300-04FF to CGRAM at the next NMI
+ 7E:00A7 - Controller 1 held, low byte (A 80, X 40, L 20, R 10)
+ 7E:00A8 - Controller 1 held, high byte (B 80, Y 40, Select 20, Start 10, D-pad)
+ 7E:00AB-00AC - Controller 1 newly pressed, same layout as 00A7-00A8
+ 7E:00B3 - Screen brightness shadow; the NMI copies it to $2100 every frame (80 = forced blank)
+ 7E:00B4-00B5 - Camera X (BG1 scroll), as stored in spawn records
+ 7E:00B6-00B7 - Camera Y (BG1 scroll), as stored in spawn records
+ 7E:00C2 - $4200 (NMI/IRQ/joypad enable) shadow
+ 7E:00C3 - $420C (HDMA enable) shadow; the NMI writes it every frame
+ 7E:00D1 - Top-level mode: 00 title/attract, 02 in game
+ 7E:00D2 - Game sub-mode: 00 new game / stage select; 02 and 04 load and run the stage (handler table $80:9544)
+ 7E:00D3-00D4 - Sub-steps of 00D2
+ 7E:1E49 - Stage select state: 00 setup, 02 opening effect, 04 taking input, 06 stage picked
+ 7E:1E4C - Stage select cursor X (0-3)
+ 7E:1E4F - Stage select cursor Y (0-3)
+ 7E:1E56-1E5D - Current scroll limits (16-bit each; order not confirmed). Each frame the horizontal ones ease toward the camera borders at 1E5E-1E61, which act as targets
+ 7E:1F08-1F0A - Stage event state; byte 0 is the scroll region index. Loaded from spawn records
+ 7E:1F23 - Bit 7 set = stage cleared (set when a boss is defeated; starts the stage exit)
+ 7E:1F7C - Fortress progress flags. Bit 6 (40) = the "Sigma's fortress appears" scene has been shown
+ 7E:1F7D - Fortress stage event flag. In Sigma stage 1, 01 = the Vile/Zero scene has played (Vile then starts his fight at once)
+ 7E:1F7E - Bit 7 (80) = Hadouken obtained. Low bits: Hadouken capsule visit count
+ 7E:1F7F - Nonzero forces the stage to start at checkpoint 3 (read at $80:9965)
+ 7E:1F81 - Checkpoint index, used as an index into the stage's spawn list (see ROM map). Boss doors also compare it with a per-door limit
+ 7E:1F88-1F96 - (even addresses) Weapon for stage 01-08 at 1F88 + 2 x (stage - 1). Bit 6 (40) also means that stage's boss is beaten: the game has no other "boss beaten" flag
+ 7E:1F9B - Nonzero: New Game goes to stage select instead of the intro stage
+ 7E:1FA0 - Set after leaving a stage with Exit; skips the weapon-get screen
