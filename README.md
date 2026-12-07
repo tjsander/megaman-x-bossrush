@@ -39,13 +39,13 @@ Hadouken: at full health, press down, down-forward, forward, then fire.
 The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. The game turns sprites off during the screen's opening effect, so the original panels' insides are cleared: the corners show as empty frames until the effect ends and the art appears. The art is one image, `art/corners.png`:
 
 - **Size:** 144×48 pixels, the three 48×48 corners side by side. x 0–47 is the upper-left corner, x 48–95 the upper-right, x 96–143 the lower-left.
-- **Colours:** at most 15 per corner, plus transparent. Use any colours anywhere: the build makes each corner's palette from the colours that corner uses. They're rounded to the SNES's 5 bits per channel, so very close shades become one colour (and count once).
+- **Colours:** at most 15 per corner, plus transparent. A corner with more is reduced automatically: the build merges its least-used colours into the closest ones, prints each merge, and writes `out/corners_preview.png` showing the result as the game draws it. Use any colours anywhere: the build makes each corner's palette from the colours that corner uses. They're rounded to the SNES's 5 bits per channel, so very close shades become one colour (and count once).
 - **Transparency:** fully or mostly transparent pixels (alpha below 50%) show the empty panel behind. In an indexed PNG, that's the palette's transparent colour.
 - **Colour mode:** indexed, RGB or RGBA PNG, 8 bits per channel, all work.
 
 To edit it in Aseprite, open `art/corners.png`, draw, save as PNG and run `python3 build.py`.
 
-The build converts the image into SNES tiles and palettes, and stops with a message if the size or colour mode is wrong, or a corner has more than 15 colours. On screen the art uses sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py` restores the placeholders.
+The build converts the image into SNES tiles and palettes, and stops with a message if the size or colour mode is wrong. On screen the art uses sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py` restores the placeholders.
 
 ## Applying the patch
 

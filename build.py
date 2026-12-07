@@ -26,24 +26,44 @@ def pack_corner_art(out):
         sys.exit(f"art/corners.png must be 144x48 (three 48x48 corners side by side), not {w}x{h}")
     names = ("upper-left", "upper-right", "lower-left")
     # Each corner gets its own 16-colour palette, built from the colours it uses: colour 0 is transparent,
-    # then up to 15 colours, in order of first appearance. Colours are rounded to the SNES's 5 bits.
+    # then up to 15 colours. Colours are rounded to the SNES's 5 bits per channel. A corner with more than
+    # 15 is reduced: the least-used colour closest to another is merged into it, repeatedly, and each merge
+    # is printed. out/corners_preview.png shows the result as the game will draw it.
     snes = lambda r, g, b: (r >> 3) | (g >> 3) << 5 | (b >> 3) << 10
-    pal, idx = b"", [[0] * 144 for _ in range(48)]
+    rgb8 = lambda v: ((v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3)
+    def dist(u, v):
+        (r1, g1, b1), (r2, g2, b2) = rgb8(u), rgb8(v)
+        return 2 * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + 3 * (b1 - b2) ** 2
+    pal, idx, preview_pal = b"", [[0] * 144 for _ in range(48)], []
     for c in range(3):
-        colours = []
+        counts = {}
         for y in range(48):
             for x in range(48 * c, 48 * c + 48):
                 r, g, b, a = px[y][x]
-                if a < 128:
-                    continue                                    # transparent
-                v = snes(r, g, b)
-                if v not in colours:
-                    colours.append(v)
-                idx[y][x] = colours.index(v) + 1
-        if len(colours) > 15:
-            sys.exit(f"art/corners.png: the {names[c]} corner (x {48 * c}-{48 * c + 47}) uses {len(colours)} colours "
-                     f"after rounding to SNES colours; the limit is 15 plus transparent")
-        pal += b"".join(v.to_bytes(2, "little") for v in [0] + colours + [0] * (15 - len(colours)))
+                if a >= 128:
+                    v = snes(r, g, b)
+                    counts[v] = counts.get(v, 0) + 1
+        mapping = {v: v for v in counts}
+        if len(counts) > 15:
+            print(f"art/corners.png: the {names[c]} corner uses {len(counts)} colours; reducing to 15:")
+        while len(counts) > 15:
+            _, u, v = min((counts[u] * dist(u, v), u, v) for u in counts for v in counts if u != v)
+            print(f"  rgb{rgb8(u)} ({counts[u]} px) -> rgb{rgb8(v)}")
+            counts[v] += counts.pop(u)
+            for k in mapping:
+                if mapping[k] == u:
+                    mapping[k] = v
+        colours = list(counts)
+        for y in range(48):
+            for x in range(48 * c, 48 * c + 48):
+                r, g, b, a = px[y][x]
+                if a >= 128:
+                    idx[y][x] = colours.index(mapping[snes(r, g, b)]) + 1
+        block = [0] + colours + [0] * (15 - len(colours))
+        pal += b"".join(v.to_bytes(2, "little") for v in block)
+        preview_pal += [rgb8(v) for v in block]
+    indexed_png.write(out / "corners_preview.png", 144, 48,
+                      [[(x // 48) * 16 + i if i else 0 for x, i in enumerate(row)] for row in idx], preview_pal)
     packed = bytearray()
     for c in range(3):
         for ty in range(6):
