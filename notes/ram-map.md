@@ -151,3 +151,9 @@ Slots 2 and 3 (first sent as Armadillo) are fortress 2 at x=129B and x=137C, jus
 - Its setup ends at `$80:BDF1` (`LDA #$0F / STA $00B3`, the fade-in brightness) while the screen is still blanked. The NMI copies `$B3` to `$2100` every frame (`$80:8421`), writes HDMA enable from `$C3` (`$80:840C`), and sends the OAM buffer `$0700` (544 bytes) every frame. It sends the palette buffer `$0300` when `$A1` ≠ 0. `$C2` is the `$4200` shadow.
 - The hook uploads 18 rows of 6 tiles to sprite VRAM word `$7000`+ (tiles 256–447). Each copy sets every DMA register again on channel 0, with NMI and HDMA off: HDMA cuts a running DMA short, and the NMI reuses the registers. It then writes palettes 5–7 into `$0300`+`$1A0` and 27 large sprites into OAM buffer slots 96–122, which the game never touches on this screen. `StagePicked` moves them off screen.
 - The game turns sprites off (main-screen layers without OBJ) during the screen's opening unfold effect (`$1E49` = 02), so the hook also clears the inner 4×4 of each original panel in the BG1 tilemap (BG1 tile 0, palette 6). Otherwise the old STAGE/MAP/SPEC panels show until the art appears.
+
+### Title screen text (confirmed headless)
+- The title menu is BG3 text in the game's 8×8 font, which is loaded with ASCII codes as tile numbers (uppercase, digits, punctuation).
+- It's drawn from text-id strings. Pointers at `$86:912B` (three entries) lead to `$86:9349`, `$9375` and `$93A1`, one per highlighted item. Each record is: length, tilemap attribute, BG3 tilemap word address (BG3 map at word `$0800`), then the characters. `$00` ends the string.
+- Attributes: `$20` = priority with palette 0 (cyan), `$24` = palette 1 (orange, the highlighted item), `$2C` = palette 3 (gold).
+- The patch repoints the three entries to copies with a "BOSS RUSH" record at row 16, columns 11–19, in gold.

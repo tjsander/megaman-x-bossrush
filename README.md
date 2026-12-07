@@ -6,7 +6,7 @@ No ROM is included. Apply the patch to your own dump of the cartridge.
 
 ## What it changes
 
-- **The title screen and Option Mode are unchanged.** **Start Game** skips the intro stage and goes straight to stage select.
+- **The title screen and Option Mode work as before,** with "BOSS RUSH" added under the logo. **Start Game** skips the intro stage and goes straight to stage select.
 - **You always have the full loadout:** all 8 weapons, 4 full sub-tanks, 8 heart tanks, all 4 armor parts and the Hadouken. It's refilled every time you pick a stage.
 - **Each boss starts at its door.** If you die, you respawn at the door.
 - **After a boss, you go straight back to stage select.** There's no weapon-get screen and no password screen.

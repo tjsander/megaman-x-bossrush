@@ -427,6 +427,24 @@ StageStartCheckpoint:
     LDA $1F7F                       ; original instruction; sets Z for the BEQ that follows
     RTL
 
+;-----------------------------------------------------------------------------
+; Title screen: "BOSS RUSH" under the logo, in the menu's own font (BG3, ASCII tile numbers).
+; The menu is drawn from text id strings at $86:9349/$9375/$93A1 (one per highlighted item, pointers at
+; $86:912B). Each record: length, attribute, BG3 tilemap word address, characters; $00 ends the string.
+; Copies of the three strings with one more record, repointed below.
+!TitleTextAttr = $2C                    ; priority, BG3 palette 3 (gold)
+!TitleTextVram = $0800+(16*32)+11       ; BG3 tilemap: row 16 (y = 128), columns 11-19, centred on the menu
+macro TitleMenu(a, b, c)
+    db $0B,<a>,$8A,$0A,"GAME  START"
+    db $09,<b>,$CA,$0A,"PASS WORD"
+    db $0B,<c>,$0A,$0B,"OPTION MODE"
+    db $09,!TitleTextAttr : dw !TitleTextVram : db "BOSS RUSH"
+    db $00
+endmacro
+TitleMenu0: %TitleMenu($24, $20, $20)
+TitleMenu1: %TitleMenu($20, $24, $20)
+TitleMenu2: %TitleMenu($20, $20, $24)
+
 assert pc() <= $870000
 
 ;------------------------------------------------------------------------------
@@ -437,3 +455,6 @@ CornerTiles:
     incbin "../out/corners_packed.bin"
 CornerTilesEnd:
 assert pc() <= $890000
+
+org $86912B                             ; text id pointers for the three title menu variants
+    dw TitleMenu0, TitleMenu1, TitleMenu2
