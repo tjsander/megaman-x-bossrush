@@ -73,7 +73,7 @@ org $80C93C
     RTS
 
 ; Hook 8: corner art on stage select. At the end of the stage-select setup (still blanked, just before the
-; fade-in), load art/corners.bin into sprite VRAM and art/corners.pal into sprite palettes 5-7, and place
+; fade-in), load the corner art (art/corners.png, converted by build.py) into sprite VRAM and sprite palettes 5-7, and place
 ; 27 large sprites over the three corner panels. The game never touches OAM buffer slots 96+ on this screen.
 ; Original: $80:BDF1  A9 0F 8D B3 00  (LDA #$0F / STA $00B3: brightness target for the fade-in)
 org $80BDF1
@@ -331,7 +331,7 @@ CornerRowSource:                    ; source of each packed row
 CornerOamHigh:                      ; size bits: slots 96-122 large
     db $AA,$AA,$AA,$AA,$AA,$AA,$2A
 CornerPalettes:
-    incbin "../art/corners.pal"
+    incbin "../out/corners.pal"
 CornerPalettesEnd:
 
 ApplyLoadout:                       ; 8-bit A/X/Y; clobbers A, X
@@ -430,7 +430,7 @@ StageStartCheckpoint:
 assert pc() <= $870000
 
 ;------------------------------------------------------------------------------
-; Corner art tiles, packed by build.py from art/corners.bin: 3 corners x 6 rows x 6 tiles (3456 bytes).
+; Corner art tiles, converted by build.py from art/corners.png: 3 corners x 6 rows x 6 tiles (3456 bytes).
 ; Free space: $88:ECA7-$88:FFFF is $FF in the clean ROM.
 org $88ED00
 CornerTiles:

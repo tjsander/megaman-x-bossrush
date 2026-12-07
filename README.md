@@ -36,14 +36,19 @@ Hadouken: at full health, press down, down-forward, forward, then fire.
 
 ## Corner art
 
-The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. The game turns sprites off during the screen's opening effect, so the original panels' insides are cleared: the corners show as empty frames until the effect ends and the art appears. Two files hold it:
+The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. The game turns sprites off during the screen's opening effect, so the original panels' insides are cleared: the corners show as empty frames until the effect ends and the art appears. The art is one image, `art/corners.png`:
 
-| File | Format |
-|---|---|
-| `art/corners.bin` | SNES 4bpp tiles, 6144 bytes: a sheet 16 tiles wide by 12 tall (128×96 px). Each corner is a 48×48 px area (6×6 tiles). Upper left: tiles x 0–5, y 0–5. Upper right: x 6–11, y 0–5. Lower left: x 0–5, y 6–11. The rest of the sheet is unused. Colour 0 is transparent. |
-| `art/corners.pal` | 3 palettes of 16 colours, 96 bytes, BGR555 little-endian. One palette per corner, same order. |
+- **Size:** 144×48 pixels, the three 48×48 corners side by side. x 0–47 is the upper-left corner, x 48–95 the upper-right, x 96–143 the lower-left.
+- **Indexed colour,** 48 palette colours, 16 per corner: colours 0–15 for the upper-left corner, 16–31 for the upper-right, 32–47 for the lower-left. A corner may use only its own block.
+- **Transparency:** the first colour of each block (0, 16, 32) is transparent, and so is colour 0 anywhere. Transparent pixels show the empty panel behind.
+- **Colours** are rounded to the SNES's 5 bits per channel, so close shades may merge.
 
-Edit them with a tile editor such as YY-CHR (open `corners.bin` as SNES 4bpp, 16 tiles wide) or Tile Molester, then run `python3 build.py`. The build packs the three corners into free ROM space (`$88:ED00`). On screen they use sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py` restores the placeholders.
+To edit it in Aseprite:
+1. Open `art/corners.png`. It opens in indexed mode with the placeholder palette loaded.
+2. Draw each corner with its own block of 16 palette colours. Edit the palette entries to the colours you want.
+3. Save as PNG, keeping it indexed (Sprite > Color Mode > Indexed), then run `python3 build.py`.
+
+The build converts the image into SNES tiles and palettes, and stops with a message if the size, colour mode or a corner's colours are wrong. On screen the art uses sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py` restores the placeholders.
 
 ## Applying the patch
 
@@ -76,8 +81,9 @@ python3 tests/run_tests.py               # headless test suite, about 20 minutes
 | `build.py` | Checks the ROM, assembles, fixes the checksum, writes the ROM and the BPS |
 | `tests/run_tests.py` | Test suite: every stage-select pick, return to stage select, Exit, the stage-select screen and Hadouken |
 | `tests/*.lua` | Mesen scripts used by the suite, plus older probes. All of them only print, and none need file access |
-| `art/` | The corner art: tiles and palettes (see "Corner art") |
+| `art/corners.png` | The corner art (see "Corner art") |
 | `scripts/make_corner_placeholder.py` | Writes the placeholder corner art |
+| `scripts/indexed_png.py` | Reads and writes indexed PNGs for the corner art, standard library only |
 | `scripts/state2spawn.py` | Turns a RetroArch save state, taken where X should start, into a spawn record |
 | `scripts/dis65816.py` | A small 65816 disassembler for reading the ROM |
 | `notes/ram-map.md` | Memory addresses and game routines found while making the patch |
