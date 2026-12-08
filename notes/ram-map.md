@@ -1,4 +1,6 @@
-# Verified RAM map — US Mega Man X v1.1
+# Lab notebook: RAM map and routines — US Mega Man X v1.1
+
+This is the chronological working log, including dead ends and superseded guesses. For the clean, current reference see [`docs/MEGA_MAN_X_US_V1.1_TECHNICAL_REFERENCE.md`](../docs/MEGA_MAN_X_US_V1.1_TECHNICAL_REFERENCE.md).
 
 "Verified" = confirmed in this ROM by code reading and/or a live Mesen run. "Inferred" = from practice-ROM snapshots only.
 

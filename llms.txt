@@ -1,0 +1,19 @@
+# megaman-x-bossrush
+
+> Boss-practice ROM hack for Mega Man X (SNES, USA v1.1; Japanese title Rockman X), with a reverse-engineering reference for the original game: RAM map, ROM routines, spawn/checkpoint record format, boss-door checkpoint limits, stage select, title screen, NMI, and pitfalls. Addresses are SNES LoROM for the headerless US v1.1 ROM (SHA-1 c65216760ba99178100a10d98457cf11496c2097).
+
+## Reference
+- [Technical reference](docs/MEGA_MAN_X_US_V1.1_TECHNICAL_REFERENCE.md): all verified findings about the original US v1.1 ROM, with how-to recipes
+- [Lab notebook](notes/ram-map.md): chronological notes, including dead ends
+- [Practice ROM notes](notes/practice-rom.md): Myriachan's practice ROM (Japanese v1.0 based)
+- [Data Crystal drafts](notes/datacrystal/): findings formatted for the Data Crystal wiki
+
+## Code
+- [Patch source](src/main.asm): Asar 65816 assembly; every hook lists the original bytes
+- [Build script](build.py): ROM hash check, assemble, checksum, BPS patch, PNG art conversion
+- [Save state to spawn record](scripts/state2spawn.py): RetroArch bsnes state -> 29-byte spawn record
+- [Tests](tests/run_tests.py): headless Mesen 2 tests
+
+## Optional
+- [README](README.md): what the hack does, controls, building
+- [snes-hack-kit](https://github.com/tjsander/snes-hack-kit): reusable SNES hacking tools extracted from this project

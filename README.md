@@ -1,8 +1,10 @@
-# Mega Man X Boss Practice
+# Mega Man X Boss Rush (boss practice hack)
 
 A patch for **Mega Man X (US, v1.1)** that lets you fight any boss on demand. You start with everything, pick a boss on stage select, and start at its door. After the fight, you go straight back to stage select.
 
-No ROM is included. Apply the patch to your own dump of the cartridge.
+No ROM is included. Apply the patch to your own dump of the cartridge. The patch is attached to each [release](../../releases).
+
+**For ROM hackers:** everything we learned about the original game (RAM map, routines, the 29-byte spawn record, boss-door checkpoint limits, stage select, title screen text, pitfalls) is in [`docs/MEGA_MAN_X_US_V1.1_TECHNICAL_REFERENCE.md`](docs/MEGA_MAN_X_US_V1.1_TECHNICAL_REFERENCE.md). Reusable tools from this project live in [snes-hack-kit](https://github.com/tjsander/snes-hack-kit).
 
 ## What it changes
 
@@ -83,7 +85,10 @@ python3 tests/run_tests.py               # headless test suite, about 20 minutes
 | `scripts/indexed_png.py` | Reads and writes indexed PNGs for the corner art, standard library only |
 | `scripts/state2spawn.py` | Turns a RetroArch save state, taken where X should start, into a spawn record |
 | `scripts/dis65816.py` | A small 65816 disassembler for reading the ROM |
-| `notes/ram-map.md` | Memory addresses and game routines found while making the patch |
+| `docs/MEGA_MAN_X_US_V1.1_TECHNICAL_REFERENCE.md` | Clean reference of all findings about the original ROM |
+| `notes/ram-map.md` | The chronological lab notebook behind it, including dead ends |
+| `notes/datacrystal/` | The findings formatted for the Data Crystal wiki |
+| `llms.txt` | Index of this repo for language models and search tools |
 | `notes/practice-rom.md` | Notes on Myriachan's practice ROM (Japanese version), used as a reference |
 
 ## Adding a start point
@@ -92,4 +97,9 @@ python3 tests/run_tests.py               # headless test suite, about 20 minutes
 2. Run `python3 scripts/state2spawn.py <state file>`. It prints a 29-byte spawn record.
 3. Add the record to that stage's spawn list in `src/main.asm`.
 
-The record must take the index of one of the game's own checkpoints *before* that boss. Don't append it after the game's own records. A boss door plays its intro only while the checkpoint number is below a per-door limit (table `$86:E452`). Above it, the camera locks up wrong and pans X off the screen. See `notes/ram-map.md`.
+The record must take the index of one of the game's own checkpoints *before* that boss. Don't append it after the game's own records. A boss door plays its intro only while the checkpoint number is below a per-door limit (table `$86:E452`). Above it, the camera locks up wrong and pans X off the screen. See section 5 of the technical reference.
+
+## Credits and legal
+
+Mega Man X is © Capcom. This project contains no ROM data beyond short patch bytes and is not affiliated with Capcom. You need your own copy of the game.
+The stage-select corner art in `art/` was drawn for this project.
