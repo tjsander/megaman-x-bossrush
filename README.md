@@ -47,7 +47,7 @@ The upper-left, upper-right and lower-left squares on stage select show replacea
 
 To edit it in Aseprite, open `art/corners.png`, draw, save as PNG and run `python3 build.py`.
 
-The build converts the image into SNES tiles and palettes, and stops with a message if the size or colour mode is wrong. On screen the art uses sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py` restores the placeholders.
+The build converts the image into SNES tiles and palettes, and stops with a message if the size or colour mode is wrong. On screen the art uses sprite tiles 256–447 and sprite palettes 5–7. `python3 scripts/make_corner_placeholder.py [path]` writes the placeholder (default `out/corners_placeholder.png`); it never touches `art/`.
 
 ## Applying the patch
 
