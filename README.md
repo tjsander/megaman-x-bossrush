@@ -38,7 +38,7 @@ Hadouken: at full health, press down, down-forward, forward, then fire.
 
 ## Corner art
 
-The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. The game turns sprites off during the screen's opening effect, so the original panels' insides are cleared: the corners show as empty frames until the effect ends and the art appears. The art is one image, `art/corners.png`:
+The upper-left, upper-right and lower-left squares on stage select show replaceable art. The placeholders are numbered panels: 1, 2 and 3. The art is drawn as sprites over the original panels, so the cursor still draws on top of it. The game turns sprites off during the screen's opening effect, so the original panels' insides are cleared: the corners show as empty frames until the effect ends and the art appears. The art is one image, `art/corners.png`. The `art/` folder is not in the repo: without it, the build uses the numbered placeholder (written to `out/corners_placeholder.png`, a good starting point to copy to `art/corners.png`). The image:
 
 - **Size:** 144×48 pixels, the three 48×48 corners side by side. x 0–47 is the upper-left corner, x 48–95 the upper-right, x 96–143 the lower-left.
 - **Colours:** at most 15 per corner, plus transparent. A corner with more is reduced automatically: the build merges its least-used colours into the closest ones, prints each merge, and writes `out/corners_preview.png` showing the result as the game draws it. Use any colours anywhere: the build makes each corner's palette from the colours that corner uses. They're rounded to the SNES's 5 bits per channel, so very close shades become one colour (and count once).
@@ -80,8 +80,8 @@ python3 tests/run_tests.py               # headless test suite, about 20 minutes
 | `build.py` | Checks the ROM, assembles, fixes the checksum, writes the ROM and the BPS |
 | `tests/run_tests.py` | Test suite: every stage-select pick, return to stage select, Exit, the stage-select screen and Hadouken |
 | `tests/*.lua` | Mesen scripts used by the suite, plus older probes. All of them only print, and none need file access |
-| `art/corners.png` | The corner art (see "Corner art") |
-| `scripts/make_corner_placeholder.py` | Writes the placeholder corner art |
+| `art/corners.png` | Your corner art, kept local and gitignored (see "Corner art") |
+| `scripts/make_corner_placeholder.py` | Writes the numbered placeholder corner art (the build's fallback) |
 | `scripts/indexed_png.py` | Reads and writes indexed PNGs for the corner art, standard library only |
 | `scripts/state2spawn.py` | Turns a RetroArch save state, taken where X should start, into a spawn record |
 | `scripts/dis65816.py` | A small 65816 disassembler for reading the ROM |
@@ -102,4 +102,3 @@ The record must take the index of one of the game's own checkpoints *before* tha
 ## Credits and legal
 
 Mega Man X is © Capcom. This project contains no ROM data beyond short patch bytes and is not affiliated with Capcom. You need your own copy of the game.
-The stage-select corner art in `art/` was drawn for this project.

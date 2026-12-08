@@ -18,12 +18,16 @@ def pack_corner_art(out):
     sys.path.insert(0, str(ROOT / "scripts"))
     import indexed_png
     path = ROOT / "art/corners.png"
+    if not path.exists():                   # art/ is not in the repo: fall back to the numbered placeholder
+        import make_corner_placeholder
+        path = make_corner_placeholder.main(out / "corners_placeholder.png")
+        print("art/corners.png not found: using the numbered placeholder art")
     try:
         w, h, px = indexed_png.read_rgba(path)
     except (OSError, indexed_png.PngError) as e:
         sys.exit(f"{path.relative_to(ROOT)}: {e}")
     if (w, h) != (144, 48):
-        sys.exit(f"art/corners.png must be 144x48 (three 48x48 corners side by side), not {w}x{h}")
+        sys.exit(f"{path.name} must be 144x48 (three 48x48 corners side by side), not {w}x{h}")
     names = ("upper-left", "upper-right", "lower-left")
     # Each corner gets its own 16-colour palette, built from the colours it uses: colour 0 is transparent,
     # then up to 15 colours. Colours are rounded to the SNES's 5 bits per channel. A corner with more than

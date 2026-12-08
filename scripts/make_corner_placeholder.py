@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write the placeholder corner art, art/corners.png. Replace it with your own; see "Corner art" in README.md.
+"""Write the numbered placeholder corner art (default out/corners_placeholder.png; or give a path).
+build.py uses it when art/corners.png doesn't exist. See "Corner art" in README.md.
 
 art/corners.png: 144x48 indexed-colour PNG, the three 48x48 corners side by side:
   x 0-47 upper-left corner, x 48-95 upper-right corner, x 96-143 lower-left corner.
@@ -20,7 +21,7 @@ DIGITS = {
 ACCENTS = [(232, 72, 72), (72, 200, 104), (88, 136, 248)]
 
 
-def main():
+def main(dest=None):
     palette, px = [], [[0] * 144 for _ in range(48)]
     for n in range(3):
         palette += [(0, 0, 0), (24, 28, 40), (200, 204, 216), ACCENTS[n]] + [(0, 0, 0)] * 12
@@ -36,10 +37,11 @@ def main():
                     for y in range(s):
                         for x in range(s):
                             px[gy + r * s + y][gx + col * s + x] = base + 3
-    (ROOT / "art").mkdir(exist_ok=True)
-    indexed_png.write(ROOT / "art/corners.png", 144, 48, px, palette)
-    print("wrote art/corners.png")
+    dest = pathlib.Path(dest or ROOT / "out/corners_placeholder.png")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    indexed_png.write(dest, 144, 48, px, palette)
+    return dest
 
 
 if __name__ == "__main__":
-    main()
+    print("wrote", main(sys.argv[1] if len(sys.argv) > 1 else None))

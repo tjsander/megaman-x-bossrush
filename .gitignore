@@ -6,8 +6,6 @@
 # third-party tools (see "Building from source" in README.md)
 tools/
 out/
-# local reference material and screenshots (not ours to distribute)
-art/Dropped Image*
-art/Link to screenshots
-art/*-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].png
+# personal corner art and reference material: kept local, never published
+art/
 __pycache__/
